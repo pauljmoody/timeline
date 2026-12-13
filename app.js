@@ -1,5 +1,5 @@
 let events = [];
-let activeCategory = 'All';
+let activeTag = 'All';
 let timelinePassword = sessionStorage.getItem('commonplace-timeline-password') || '';
 
 const elements = {
@@ -27,10 +27,11 @@ function sortedEvents() {
 function visibleEvents() {
   const query = elements.searchInput.value.trim().toLowerCase();
   return sortedEvents().filter(event => {
-    const categoryMatches = activeCategory === 'All' || event.category === activeCategory;
+    const eventTags = (event.tags || []).filter(Boolean).map(tag => String(tag).trim());
+    const tagMatches = activeTag === 'All' || eventTags.some(tag => tag.toLowerCase() === activeTag.toLowerCase());
     const searchable = [event.title, event.location, event.description, event.category, ...(event.tags || [])]
       .filter(Boolean).join(' ').toLowerCase();
-    return categoryMatches && (!query || searchable.includes(query));
+    return tagMatches && (!query || searchable.includes(query));
   });
 }
 
@@ -41,10 +42,20 @@ function escapeHtml(value) {
 }
 
 function renderFilters() {
-  const categories = ['All', ...new Set(events.map(event => event.category).filter(Boolean))];
-  elements.categoryFilters.innerHTML = categories.map(category => `
-    <button class="filter-button ${category === activeCategory ? 'active' : ''}" type="button" data-category="${escapeHtml(category)}">
-      ${escapeHtml(category)}
+  const tagMap = new Map();
+  events.forEach(event => {
+    (event.tags || []).forEach(rawTag => {
+      const tag = String(rawTag || '').trim();
+      if (!tag) return;
+      const key = tag.toLowerCase();
+      if (!tagMap.has(key)) tagMap.set(key, tag);
+    });
+  });
+
+  const tags = ['All', ...[...tagMap.values()].sort((a, b) => a.localeCompare(b))];
+  elements.categoryFilters.innerHTML = tags.map(tag => `
+    <button class="filter-button ${tag === activeTag ? 'active' : ''}" type="button" data-tag="${escapeHtml(tag)}">
+      ${escapeHtml(tag)}
     </button>`).join('');
 }
 
@@ -114,9 +125,9 @@ document.querySelector('#searchToggle').addEventListener('click', () => {
 elements.searchInput.addEventListener('input', render);
 
 elements.categoryFilters.addEventListener('click', event => {
-  const button = event.target.closest('[data-category]');
+  const button = event.target.closest('[data-tag]');
   if (!button) return;
-  activeCategory = button.dataset.category;
+  activeTag = button.dataset.tag;
   render();
 });
 
