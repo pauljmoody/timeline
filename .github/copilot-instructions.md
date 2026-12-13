@@ -10,10 +10,10 @@
 
 ## Project
 
-A static, local-first personal history timeline built with plain HTML, CSS, and JavaScript. Events persist in localStorage and the app can be hosted directly on Cloudflare Pages or GitHub Pages.
+A static, local-first personal history timeline built with plain HTML, CSS, and JavaScript. Events persist in Cloudflare D1 and the app is deployed through Cloudflare Pages.
 
 ## Guidelines
 
 - Keep the implementation dependency-free.
 - Preserve responsive behavior and keyboard accessibility.
-- Do not add a backend unless explicitly requested.
+- Do not add a framework or backend database service beyond Cloudflare D1 and Pages Functions.

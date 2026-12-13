@@ -1,25 +1,43 @@
 # Commonplace Timeline
 
-A simple, personal relative timeline for recording moments in history. Built with plain HTML, CSS, and JavaScript and stored locally in the browser.
+A simple personal history timeline built with plain HTML, CSS, and JavaScript. Events are stored in Cloudflare D1 and synchronized across devices.
+
+## Cloudflare setup
+
+The repository includes:
+
+- A D1 migration in `migrations/0001_create_events.sql`
+- Pages Functions under `functions/api/`
+- A D1 binding in `wrangler.toml`
+- Password protection using the `TIMELINE_PASSWORD` Pages secret
+
+The app is deployed at:
+
+- https://commonplace-timeline.pages.dev
+- https://f769c411.commonplace-timeline.pages.dev
 
 ## Run locally
 
+Install Wrangler and run the local Pages environment:
+
 ```sh
-python3 -m http.server 4173
+npx wrangler pages dev . --port 4173
 ```
 
-Open `http://localhost:4173`.
+The local password is stored in the ignored `.dev.vars` file. Open `http://localhost:4173`.
 
-## Host on Cloudflare Pages
+## Database commands
 
-1. Push this repository to GitHub.
-2. In Cloudflare Dashboard, open **Workers & Pages → Create → Pages**.
-3. Connect the GitHub repository.
-4. Use these build settings:
-   - Framework preset: **None**
-   - Build command: leave blank
-   - Build output directory: `/`
+```sh
+npx wrangler d1 migrations apply commonplace-timeline --local
+npx wrangler d1 migrations apply commonplace-timeline --remote
+npx wrangler d1 execute commonplace-timeline --remote --command "SELECT * FROM events"
+```
 
-## GitHub Pages
+## Deploy
 
-This repository can also be hosted with GitHub Pages by selecting **Deploy from a branch** and choosing the repository's `main` branch and `/ (root)` folder.
+```sh
+npx wrangler pages deploy . --project-name commonplace-timeline --branch main
+```
+
+GitHub Pages is no longer the recommended host because this app uses Cloudflare Pages Functions and D1.

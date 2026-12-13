@@ -1,0 +1,8 @@
+name = "commonplace-timeline"
+compatibility_date = "2026-12-13"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "COMMONPLACE_DB"
+database_name = "commonplace-timeline"
+database_id = "78bacff5-3b1c-47ba-9896-e5b938007778"

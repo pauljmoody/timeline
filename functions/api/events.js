@@ -1,0 +1,85 @@
+function isAuthorized(request, env) {
+  if (!env.TIMELINE_PASSWORD) return false;
+  return request.headers.get('x-timeline-password') === env.TIMELINE_PASSWORD;
+}
+
+function json(value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  });
+}
+
+function normalizeEvent(row) {
+  let tags = [];
+  try { tags = JSON.parse(row.tags || '[]'); } catch (_) {}
+  return {
+    id: row.id,
+    title: row.title,
+    year: row.year,
+    endYear: row.end_year,
+    location: row.location,
+    category: row.category,
+    description: row.description,
+    tags
+  };
+}
+
+function validateEvent(body) {
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const year = Number(body.year);
+  const endYear = body.endYear == null || body.endYear === '' ? null : Number(body.endYear);
+  if (!title || !Number.isFinite(year)) return null;
+  if (endYear !== null && !Number.isFinite(endYear)) return null;
+  return {
+    id: typeof body.id === 'string' && body.id ? body.id : crypto.randomUUID(),
+    title,
+    year,
+    endYear,
+    location: typeof body.location === 'string' ? body.location.trim() : '',
+    category: typeof body.category === 'string' && body.category ? body.category : 'Other',
+    description: typeof body.description === 'string' ? body.description.trim() : '',
+    tags: Array.isArray(body.tags) ? body.tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean) : []
+  };
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  if (!isAuthorized(request, env)) return json({ error: 'Unauthorized' }, 401);
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: { 'allow': 'GET, POST, OPTIONS' } });
+  }
+
+  if (request.method === 'GET') {
+    const result = await env.COMMONPLACE_DB.prepare(
+      'SELECT id, title, year, end_year, location, category, description, tags FROM events ORDER BY year ASC'
+    ).all();
+    return json((result.results || []).map(normalizeEvent));
+  }
+
+  if (request.method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON' }, 400); }
+    const event = validateEvent(body);
+    if (!event) return json({ error: 'A title and year are required' }, 400);
+
+    await env.COMMONPLACE_DB.prepare(`
+      INSERT INTO events (id, title, year, end_year, location, category, description, tags, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        year = excluded.year,
+        end_year = excluded.end_year,
+        location = excluded.location,
+        category = excluded.category,
+        description = excluded.description,
+        tags = excluded.tags,
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(event.id, event.title, event.year, event.endYear, event.location, event.category, event.description, JSON.stringify(event.tags)).run();
+
+    return json(event, 200);
+  }
+
+  return json({ error: 'Method not allowed' }, 405);
+}

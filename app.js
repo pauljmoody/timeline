@@ -1,34 +1,6 @@
-const STORAGE_KEY = 'commonplace-timeline-events-v1';
-
-const sampleEvents = [
-  {
-    id: 'sample-1', title: 'Apollo 11 Moon Landing', year: 1969,
-    location: 'Sea of Tranquility, Moon', category: 'Science',
-    description: 'Humankind lands on and walks on another world for the first time.',
-    tags: ['space', 'exploration']
-  },
-  {
-    id: 'sample-2', title: 'The fall of the Berlin Wall', year: 1989,
-    location: 'Berlin, Germany', category: 'Politics',
-    description: 'The border opens after decades of division, reshaping Europe and the Cold War.',
-    tags: ['Europe', 'cold war']
-  },
-  {
-    id: 'sample-3', title: 'World Wide Web becomes public', year: 1991,
-    location: 'Geneva, Switzerland', category: 'Science',
-    description: 'Tim Berners-Lee makes the World Wide Web available outside CERN.',
-    tags: ['internet', 'technology']
-  },
-  {
-    id: 'sample-4', title: 'The life of a family begins', year: 2020,
-    location: 'At home', category: 'Personal',
-    description: 'A reminder to mark the moments that matter closest to home.',
-    tags: ['family']
-  }
-];
-
-let events = loadEvents();
+let events = [];
 let activeCategory = 'All';
+let timelinePassword = sessionStorage.getItem('commonplace-timeline-password') || '';
 
 const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
@@ -38,19 +10,6 @@ const elements = {
   form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
   deleteButton: document.querySelector('#deleteEventButton')
 };
-
-function loadEvents() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(saved) ? saved : sampleEvents;
-  } catch (_) {
-    return sampleEvents;
-  }
-}
-
-function saveEvents() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-}
 
 function eraLabel(year) {
   if (year >= 2000) return '21st century';
@@ -165,7 +124,7 @@ elements.timeline.addEventListener('click', event => {
   openForm(events.find(item => item.id === card.dataset.id));
 });
 
-elements.form.addEventListener('submit', event => {
+elements.form.addEventListener('submit', async event => {
   event.preventDefault();
   const id = document.querySelector('#eventId').value;
   const tags = document.querySelector('#tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
@@ -179,21 +138,29 @@ elements.form.addEventListener('submit', event => {
     description: document.querySelector('#description').value.trim(),
     tags
   };
-  if (id) events = events.map(item => item.id === id ? entry : item);
-  else events.push(entry);
-  saveEvents();
-  closeDialog();
-  render();
+
+  try {
+    await apiRequest('/api/events', { method: 'POST', body: JSON.stringify(entry) });
+    rememberPassword();
+    closeDialog();
+    await loadRemoteEvents();
+  } catch (error) {
+    alert(error.message);
+  }
 });
 
-elements.deleteButton.addEventListener('click', () => {
+elements.deleteButton.addEventListener('click', async () => {
   const id = document.querySelector('#eventId').value;
   if (!id) return;
   if (confirm('Delete this event?')) {
-    events = events.filter(event => event.id !== id);
-    saveEvents();
-    closeDialog();
-    render();
+    try {
+      await apiRequest(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      rememberPassword();
+      closeDialog();
+      await loadRemoteEvents();
+    } catch (error) {
+      alert(error.message);
+    }
   }
 });
 
@@ -211,4 +178,52 @@ function updateThemeColor() {
 updateThemeColor();
 colorPreference.addEventListener?.('change', updateThemeColor);
 
+async function apiRequest(url, options = {}) {
+  if (!timelinePassword) {
+    const password = window.prompt('Enter the timeline password');
+    if (!password) throw new Error('Timeline password is required');
+    timelinePassword = password;
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      'x-timeline-password': timelinePassword,
+      'content-type': 'application/json'
+    }
+  });
+
+  if (response.status === 401) {
+    sessionStorage.removeItem('commonplace-timeline-password');
+    const password = window.prompt('Password not accepted. Try again');
+    if (!password) throw new Error('Unauthorized');
+    timelinePassword = password;
+    return apiRequest(url, options);
+  }
+
+  if (!response.ok) {
+    let message = 'The timeline could not be updated';
+    try { message = (await response.json()).error || message; } catch (_) {}
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
+function rememberPassword() {
+  sessionStorage.setItem('commonplace-timeline-password', timelinePassword);
+}
+
+async function loadRemoteEvents() {
+  try {
+    events = await apiRequest('/api/events');
+    rememberPassword();
+  } catch (error) {
+    console.error(error);
+  }
+  render();
+}
+
 render();
+loadRemoteEvents();
