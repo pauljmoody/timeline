@@ -37,7 +37,7 @@ function validateEvent(body) {
     year,
     endYear,
     location: typeof body.location === 'string' ? body.location.trim() : '',
-    category: typeof body.category === 'string' && body.category ? body.category : 'Other',
+    category: typeof body.category === 'string' && body.category ? body.category : 'History',
     description: typeof body.description === 'string' ? body.description.trim() : '',
     tags: Array.isArray(body.tags) ? body.tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean) : []
   };
