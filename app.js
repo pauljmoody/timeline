@@ -94,7 +94,9 @@ function openForm(event = null) {
   elements.dialogTitle.textContent = event ? 'Edit event' : 'New event';
   elements.deleteButton.hidden = !event;
   elements.dialog.showModal();
-  document.querySelector('#title').focus();
+  if (!window.matchMedia('(max-width: 700px)').matches) {
+    document.querySelector('#title').focus();
+  }
 }
 
 function closeDialog() { elements.dialog.close(); }

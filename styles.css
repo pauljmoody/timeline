@@ -180,7 +180,7 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
   background: var(--surface);
 }
 .search-wrap svg { width: 17px; color: var(--muted); }
-.search-wrap input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); }
+.search-wrap input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
 
 .timeline-shell { position: relative; }
 .timeline { position: relative; }
@@ -270,14 +270,13 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 [hidden] { display: none !important; }
 
 dialog {
-  width: min(680px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 24px 80px rgba(38,40,32,.18);
+  position: fixed;
+  inset: auto 8px calc(8px + env(safe-area-inset-bottom));
+  width: auto;
+  height: min(680px, calc(100dvh - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  overflow: hidden;
 }
 dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .dialog-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 28px 18px; border-bottom: 1px solid var(--line); }
@@ -352,14 +351,13 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
     width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
   }
-  .dialog-header { padding: 16px 16px 12px; }
+  .dialog-header { padding: 16px 16px 12px; flex: 0 0 auto; }
   .dialog-header h2 { font-size: 24px; }
-  .form-grid { grid-template-columns: 1fr; gap: 12px; padding: 14px 16px 16px; }
+  .form-grid { grid-template-columns: 1fr; gap: 12px; padding: 14px 16px 16px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .full-field { grid-column: 1; }
-  .form-grid input, .form-grid textarea, .form-grid select { padding: 10px 11px; }
+  .form-grid input, .form-grid textarea, .form-grid select { min-height: 44px; padding: 10px 11px; font-size: 16px; }
   .form-grid textarea { min-height: 72px; }
-  .dialog-actions { padding: 12px 16px; gap: 6px; }
-  .dialog-actions button { min-height: 40px; padding: 0 11px; }
+  .dialog-actions { padding: 12px 16px; gap: 6px; flex: 0 0 auto; background: var(--surface); }
 }
 
 @media (max-width: 380px) {
