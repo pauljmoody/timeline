@@ -75,19 +75,21 @@ function render() {
     previousEra = era;
     const year = Number(event.year) < 0 ? `${Math.abs(event.year)} BCE` : event.year;
     const endYear = event.endYear ? `– ${Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear}` : '';
-    const location = event.location ? `<span>⌖ ${escapeHtml(event.location)}</span>` : '';
+    const location = event.location
+      ? `<a data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(event.location)} in Google Maps">⌖ ${escapeHtml(event.location)}</a>`
+      : '';
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
     return `${heading}<article class="event-row">
       <div class="event-year">${escapeHtml(year)}</div>
-      <button class="event-card" type="button" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
+      <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
           <h2>${escapeHtml(event.title)} ${endYear ? `<small style="color:var(--muted);font-size:.7em">${escapeHtml(endYear)}</small>` : ''}</h2>
           <div class="event-meta">${location}</div>
           ${description}
         </div>
         <span class="category-tag">${escapeHtml(event.category)}</span>
-      </button>
+      </div>
     </article>`;
   }).join('');
 }
@@ -132,8 +134,17 @@ elements.categoryFilters.addEventListener('click', event => {
 });
 
 elements.timeline.addEventListener('click', event => {
+  if (event.target.closest('[data-map-link]')) return;
   const card = event.target.closest('[data-id]');
   if (!card) return;
+  openForm(events.find(item => item.id === card.dataset.id));
+});
+
+elements.timeline.addEventListener('keydown', event => {
+  const card = event.target.closest('[data-id]');
+  if (!card) return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
   openForm(events.find(item => item.id === card.dataset.id));
 });
 
