@@ -201,4 +201,14 @@ elements.dialog.addEventListener('click', event => {
   if (event.target === elements.dialog) closeDialog();
 });
 
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const colorPreference = window.matchMedia('(prefers-color-scheme: dark)');
+
+function updateThemeColor() {
+  if (themeColorMeta) themeColorMeta.content = colorPreference.matches ? '#1d1e1a' : '#f4f1ea';
+}
+
+updateThemeColor();
+colorPreference.addEventListener?.('change', updateThemeColor);
+
 render();
