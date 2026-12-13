@@ -271,10 +271,10 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 
 dialog {
   position: fixed;
-  inset: auto 8px calc(8px + env(safe-area-inset-bottom));
+  inset: 8px 8px calc(8px + env(safe-area-inset-bottom));
   width: auto;
-  height: min(680px, calc(100dvh - 16px));
-  max-height: calc(100dvh - 16px);
+  height: calc(100dvh - 16px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
   margin: 0;
   overflow: hidden;
 }
@@ -353,7 +353,17 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   }
   .dialog-header { padding: 16px 16px 12px; flex: 0 0 auto; }
   .dialog-header h2 { font-size: 24px; }
-  .form-grid { grid-template-columns: 1fr; gap: 12px; padding: 14px 16px 16px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
   .full-field { grid-column: 1; }
   .form-grid input, .form-grid textarea, .form-grid select { min-height: 44px; padding: 10px 11px; font-size: 16px; }
   .form-grid textarea { min-height: 72px; }
