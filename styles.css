@@ -270,13 +270,14 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 [hidden] { display: none !important; }
 
 dialog {
-  position: fixed;
-  inset: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  width: auto;
-  height: calc(100dvh - 16px - env(safe-area-inset-bottom));
-  max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
-  margin: 0;
-  overflow: hidden;
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgba(38,40,32,.18);
 }
 dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .dialog-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 28px 18px; border-bottom: 1px solid var(--line); }
@@ -348,10 +349,26 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .category-tag { position: absolute; right: 5px; padding: 4px 7px; font-size: 10px; }
 
   dialog {
-    width: calc(100vw - 16px);
-    max-height: calc(100dvh - 16px);
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
   }
-  .dialog-header { padding: 16px 16px 12px; flex: 0 0 auto; }
+  dialog form {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .dialog-header {
+    padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
+    flex: 0 0 auto;
+  }
   .dialog-header h2 { font-size: 24px; }
   .form-grid {
     grid-template-columns: 1fr;
@@ -367,7 +384,12 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .full-field { grid-column: 1; }
   .form-grid input, .form-grid textarea, .form-grid select { min-height: 44px; padding: 10px 11px; font-size: 16px; }
   .form-grid textarea { min-height: 72px; }
-  .dialog-actions { padding: 12px 16px; gap: 6px; flex: 0 0 auto; background: var(--surface); }
+  .dialog-actions {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    gap: 6px;
+    flex: 0 0 auto;
+    background: var(--surface);
+  }
 }
 
 @media (max-width: 380px) {
