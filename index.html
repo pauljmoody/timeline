@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1ea" />
+    <title>Commonplace — Personal Timeline</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Commonplace home">
+        <span class="brand-mark">C</span>
+        <span>Commonplace</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="icon-button" id="searchToggle" type="button" aria-label="Search timeline">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+        </button>
+        <button class="primary-button" id="newEventButton" type="button">
+          <span aria-hidden="true">+</span> New event
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Your history, in context</p>
+          <h1>Timeline</h1>
+        </div>
+        <div class="stats" aria-label="Timeline statistics">
+          <span><strong id="eventCount">0</strong> events</span>
+          <span class="stat-divider"></span>
+          <span><strong id="eraCount">0</strong> eras</span>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Timeline controls">
+        <div class="filter-row" id="categoryFilters"></div>
+        <div class="search-wrap" id="searchWrap" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+          <input id="searchInput" type="search" placeholder="Search title, place, or description" />
+        </div>
+      </section>
+
+      <section class="timeline-shell" aria-live="polite">
+        <div id="timeline" class="timeline"></div>
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-mark">◇</div>
+          <h2>No events found</h2>
+          <p>Try another filter or add the first moment to your timeline.</p>
+          <button class="primary-button" id="emptyAddButton" type="button">Add an event</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="eventDialog">
+      <form id="eventForm" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Record a moment</p>
+            <h2 id="dialogTitle">New event</h2>
+          </div>
+          <button class="icon-button" id="closeDialog" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"></path></svg>
+          </button>
+        </div>
+
+        <input type="hidden" id="eventId" />
+        <div class="form-grid">
+          <label class="full-field">
+            <span>Title</span>
+            <input id="title" name="title" required maxlength="100" placeholder="What happened?" />
+          </label>
+
+          <label>
+            <span>Year</span>
+            <input id="year" name="year" required type="number" placeholder="e.g. 1969" />
+          </label>
+
+          <label>
+            <span>End year <em>optional</em></span>
+            <input id="endYear" name="endYear" type="number" placeholder="e.g. 1975" />
+          </label>
+
+          <label>
+            <span>Location <em>optional</em></span>
+            <input id="location" name="location" maxlength="100" placeholder="City, country, or place" />
+          </label>
+
+          <label>
+            <span>Category</span>
+            <select id="category" name="category">
+              <option value="Politics">Politics</option>
+              <option value="Culture">Culture</option>
+              <option value="Science">Science</option>
+              <option value="Conflict">Conflict</option>
+              <option value="Personal">Personal</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+
+          <label class="full-field">
+            <span>What to remember</span>
+            <textarea id="description" name="description" rows="4" maxlength="500" placeholder="Add a little context..."></textarea>
+          </label>
+
+          <label class="full-field">
+            <span>Tags <em>comma separated</em></span>
+            <input id="tags" name="tags" maxlength="150" placeholder="family, invention, Europe" />
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="danger-button" id="deleteEventButton" type="button" hidden>Delete</button>
+          <div class="action-spacer"></div>
+          <button class="secondary-button" id="cancelButton" type="button">Cancel</button>
+          <button class="primary-button" type="submit">Save event</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>

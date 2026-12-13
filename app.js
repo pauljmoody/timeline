@@ -1,0 +1,204 @@
+const STORAGE_KEY = 'commonplace-timeline-events-v1';
+
+const sampleEvents = [
+  {
+    id: 'sample-1', title: 'Apollo 11 Moon Landing', year: 1969,
+    location: 'Sea of Tranquility, Moon', category: 'Science',
+    description: 'Humankind lands on and walks on another world for the first time.',
+    tags: ['space', 'exploration']
+  },
+  {
+    id: 'sample-2', title: 'The fall of the Berlin Wall', year: 1989,
+    location: 'Berlin, Germany', category: 'Politics',
+    description: 'The border opens after decades of division, reshaping Europe and the Cold War.',
+    tags: ['Europe', 'cold war']
+  },
+  {
+    id: 'sample-3', title: 'World Wide Web becomes public', year: 1991,
+    location: 'Geneva, Switzerland', category: 'Science',
+    description: 'Tim Berners-Lee makes the World Wide Web available outside CERN.',
+    tags: ['internet', 'technology']
+  },
+  {
+    id: 'sample-4', title: 'The life of a family begins', year: 2020,
+    location: 'At home', category: 'Personal',
+    description: 'A reminder to mark the moments that matter closest to home.',
+    tags: ['family']
+  }
+];
+
+let events = loadEvents();
+let activeCategory = 'All';
+
+const elements = {
+  timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
+  eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
+  categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
+  searchInput: document.querySelector('#searchInput'), dialog: document.querySelector('#eventDialog'),
+  form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
+  deleteButton: document.querySelector('#deleteEventButton')
+};
+
+function loadEvents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : sampleEvents;
+  } catch (_) {
+    return sampleEvents;
+  }
+}
+
+function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+}
+
+function eraLabel(year) {
+  if (year >= 2000) return '21st century';
+  if (year >= 1900) return '20th century';
+  if (year >= 1800) return '19th century';
+  if (year >= 1700) return '18th century';
+  if (year >= 0) return 'CE';
+  return 'BCE';
+}
+
+function sortedEvents() {
+  return [...events].sort((a, b) => Number(a.year) - Number(b.year));
+}
+
+function visibleEvents() {
+  const query = elements.searchInput.value.trim().toLowerCase();
+  return sortedEvents().filter(event => {
+    const categoryMatches = activeCategory === 'All' || event.category === activeCategory;
+    const searchable = [event.title, event.location, event.description, event.category, ...(event.tags || [])]
+      .filter(Boolean).join(' ').toLowerCase();
+    return categoryMatches && (!query || searchable.includes(query));
+  });
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
+  })[character]);
+}
+
+function renderFilters() {
+  const categories = ['All', ...new Set(events.map(event => event.category).filter(Boolean))];
+  elements.categoryFilters.innerHTML = categories.map(category => `
+    <button class="filter-button ${category === activeCategory ? 'active' : ''}" type="button" data-category="${escapeHtml(category)}">
+      ${escapeHtml(category)}
+    </button>`).join('');
+}
+
+function render() {
+  renderFilters();
+  const visible = visibleEvents();
+  elements.eventCount.textContent = visible.length;
+  elements.eraCount.textContent = new Set(visible.map(event => eraLabel(Number(event.year)))).size;
+  elements.emptyState.hidden = visible.length !== 0;
+
+  let previousEra = null;
+  elements.timeline.innerHTML = visible.map(event => {
+    const era = eraLabel(Number(event.year));
+    const heading = era !== previousEra
+      ? `<div class="era-heading"><span>${escapeHtml(era)}</span></div>`
+      : '';
+    previousEra = era;
+    const year = Number(event.year) < 0 ? `${Math.abs(event.year)} BCE` : event.year;
+    const endYear = event.endYear ? `– ${Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear}` : '';
+    const location = event.location ? `<span>⌖ ${escapeHtml(event.location)}</span>` : '';
+    const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
+
+    return `${heading}<article class="event-row">
+      <div class="event-year">${escapeHtml(year)}</div>
+      <button class="event-card" type="button" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
+        <div>
+          <h2>${escapeHtml(event.title)} ${endYear ? `<small style="color:var(--muted);font-size:.7em">${escapeHtml(endYear)}</small>` : ''}</h2>
+          <div class="event-meta">${location}</div>
+          ${description}
+        </div>
+        <span class="category-tag">${escapeHtml(event.category)}</span>
+      </button>
+    </article>`;
+  }).join('');
+}
+
+function openForm(event = null) {
+  elements.form.reset();
+  document.querySelector('#eventId').value = event?.id || '';
+  document.querySelector('#title').value = event?.title || '';
+  document.querySelector('#year').value = event?.year ?? '';
+  document.querySelector('#endYear').value = event?.endYear ?? '';
+  document.querySelector('#location').value = event?.location || '';
+  document.querySelector('#category').value = event?.category || 'Personal';
+  document.querySelector('#description').value = event?.description || '';
+  document.querySelector('#tags').value = (event?.tags || []).join(', ');
+  elements.dialogTitle.textContent = event ? 'Edit event' : 'New event';
+  elements.deleteButton.hidden = !event;
+  elements.dialog.showModal();
+  document.querySelector('#title').focus();
+}
+
+function closeDialog() { elements.dialog.close(); }
+
+document.querySelector('#newEventButton').addEventListener('click', () => openForm());
+document.querySelector('#emptyAddButton').addEventListener('click', () => openForm());
+document.querySelector('#closeDialog').addEventListener('click', closeDialog);
+document.querySelector('#cancelButton').addEventListener('click', closeDialog);
+
+document.querySelector('#searchToggle').addEventListener('click', () => {
+  elements.searchWrap.hidden = !elements.searchWrap.hidden;
+  if (!elements.searchWrap.hidden) elements.searchInput.focus();
+});
+
+elements.searchInput.addEventListener('input', render);
+
+elements.categoryFilters.addEventListener('click', event => {
+  const button = event.target.closest('[data-category]');
+  if (!button) return;
+  activeCategory = button.dataset.category;
+  render();
+});
+
+elements.timeline.addEventListener('click', event => {
+  const card = event.target.closest('[data-id]');
+  if (!card) return;
+  openForm(events.find(item => item.id === card.dataset.id));
+});
+
+elements.form.addEventListener('submit', event => {
+  event.preventDefault();
+  const id = document.querySelector('#eventId').value;
+  const tags = document.querySelector('#tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
+  const entry = {
+    id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    title: document.querySelector('#title').value.trim(),
+    year: Number(document.querySelector('#year').value),
+    endYear: document.querySelector('#endYear').value ? Number(document.querySelector('#endYear').value) : null,
+    location: document.querySelector('#location').value.trim(),
+    category: document.querySelector('#category').value,
+    description: document.querySelector('#description').value.trim(),
+    tags
+  };
+  if (id) events = events.map(item => item.id === id ? entry : item);
+  else events.push(entry);
+  saveEvents();
+  closeDialog();
+  render();
+});
+
+elements.deleteButton.addEventListener('click', () => {
+  const id = document.querySelector('#eventId').value;
+  if (!id) return;
+  if (confirm('Delete this event?')) {
+    events = events.filter(event => event.id !== id);
+    saveEvents();
+    closeDialog();
+    render();
+  }
+});
+
+elements.dialog.addEventListener('click', event => {
+  if (event.target === elements.dialog) closeDialog();
+});
+
+render();
