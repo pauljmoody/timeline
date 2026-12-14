@@ -107,6 +107,7 @@ button { cursor: pointer; }
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+.desktop-view-toggle svg { width: 21px; }
 
 .primary-button, .secondary-button, .danger-button {
   min-height: 42px;
@@ -260,6 +261,44 @@ body.scrolled .hero {
 
 .timeline-shell { position: relative; }
 .timeline { position: relative; }
+.horizontal-timeline { margin-top: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); overflow: hidden; }
+.horizontal-toolbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.horizontal-toolbar p { margin: 0; font-family: Georgia, serif; font-size: 17px; }
+.horizontal-toolbar p span { color: var(--muted); font-family: inherit; font-size: 13px; }
+.zoom-controls { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.zoom-button { min-width: 34px; min-height: 32px; padding: 0 8px; font-size: 18px; line-height: 1; }
+.zoom-reset { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.horizontal-viewport { max-height: min(72vh, 760px); overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--line) transparent; }
+.horizontal-canvas { position: relative; min-width: 100%; }
+.horizontal-ruler { position: sticky; top: 0; z-index: 4; height: 94px; display: flex; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ruler-label { position: sticky; left: 0; z-index: 5; flex: 0 0 260px; display: flex; align-items: flex-start; padding: 12px 14px; color: var(--muted); background: var(--surface); border-right: 1px solid var(--line); font-size: 12px; }
+.ruler-track { position: absolute; top: 0; height: 94px; border-bottom: 1px solid var(--line); }
+.time-tick { position: absolute; top: 0; height: 100%; border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.time-tick span { position: absolute; top: 12px; left: 5px; color: var(--muted); white-space: nowrap; font-size: 11px; }
+.time-tick.decade { border-left-color: var(--line); }
+.time-tick.century { border-left: 2px solid var(--accent); }
+.time-tick.century span { color: var(--accent); font-size: 12px; font-weight: 800; }
+.ruler-decade-tick { position: absolute; top: 48px; height: 10px; border-left: 1px solid var(--muted); opacity: .7; }
+.horizontal-event-row { display: grid; grid-template-columns: 260px auto; min-height: 62px; border-bottom: 1px solid var(--line); }
+.horizontal-event-row:last-child { border-bottom: 0; }
+.horizontal-event-label { position: sticky; left: 0; z-index: 2; width: 260px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border: 0; border-right: 1px solid var(--line); padding: 8px 14px; color: var(--ink); background: var(--surface); text-align: left; }
+.horizontal-event-label:hover { background: var(--hover); }
+.horizontal-event-label strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.horizontal-event-label span { color: var(--muted); font-size: 11px; }
+.horizontal-event-track { position: relative; min-width: 1px; min-height: 62px; }
+.horizontal-year-marker { position: absolute; top: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.horizontal-year-marker span { position: absolute; top: 12px; left: 6px; color: var(--muted); white-space: nowrap; font-size: 10px; }
+.horizontal-period { position: absolute; top: 50%; height: 12px; min-width: 10px; transform: translateY(-50%); border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); }
+.horizontal-period span { position: absolute; left: 8px; top: -19px; color: var(--accent); white-space: nowrap; font-size: 10px; font-weight: 700; }
+body.horizontal-view #timeline { display: none; }
+body.horizontal-view .horizontal-timeline { display: block; }
+body:not(.horizontal-view) .horizontal-timeline { display: none; }
+body.horizontal-view .desktop-view-toggle { color: var(--accent); background: var(--accent-soft); }
+
+@media (max-width: 700px) {
+  .desktop-view-toggle { display: none; }
+}
+
 .timeline::before {
   content: "";
   position: absolute;

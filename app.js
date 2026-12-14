@@ -7,6 +7,10 @@ const elements = {
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
   centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
+  horizontalViewToggle: document.querySelector('#horizontalViewToggle'), horizontalTimeline: document.querySelector('#horizontalTimeline'),
+  horizontalViewport: document.querySelector('#horizontalViewport'), horizontalCanvas: document.querySelector('#horizontalCanvas'),
+  zoomIn: document.querySelector('#zoomIn'), zoomOut: document.querySelector('#zoomOut'), zoomReset: document.querySelector('#zoomReset'),
+  zoomLabel: document.querySelector('#zoomLabel'),
   searchInput: document.querySelector('#searchInput'), dialog: document.querySelector('#eventDialog'),
   form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
   deleteButton: document.querySelector('#deleteEventButton'), tagsInput: document.querySelector('#tags'),
@@ -17,6 +21,12 @@ let activeCentury = null;
 let activeTagSuggestionIndex = -1;
 let isHeaderCollapsed = false;
 let collapseSupported = false;
+let horizontalViewEnabled = false;
+let timelineScale = 12;
+const BASE_TIMELINE_SCALE = 12;
+const MIN_TIMELINE_SCALE = 2;
+const MAX_TIMELINE_SCALE = 80;
+const HORIZONTAL_LABEL_WIDTH = 260;
 
 function eraLabel(year) {
   if (!Number.isFinite(year) || year === 0) return 'Unknown era';
@@ -207,6 +217,7 @@ function render() {
   renderFilters();
   const visible = visibleEvents();
   renderCenturyFilters(visible);
+  renderHorizontalTimeline(visible);
   elements.eventCount.textContent = visible.length;
   elements.eraCount.textContent = new Set(visible.map(event => eraLabel(Number(event.year)))).size;
   elements.emptyState.hidden = visible.length !== 0;
@@ -238,6 +249,108 @@ function render() {
       </div>
     </article>`;
   }).join('');
+}
+
+function formatTimelineYear(year) {
+  const numericYear = Number(year);
+  if (numericYear < 0) return `${Math.abs(numericYear)} BCE`;
+  return String(numericYear);
+}
+
+function formatCenturyTick(year) {
+  if (year <= 0) {
+    const century = Math.max(1, Math.ceil(Math.abs(year) / 100));
+    return `${century}${suffix(century)} c. BCE`;
+  }
+  const century = Math.max(1, Math.ceil(year / 100));
+  return `${century}${suffix(century)} c.`;
+}
+
+function niceStep(rawStep) {
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, rawStep)));
+  const normalized = rawStep / magnitude;
+  const factor = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  return factor * magnitude;
+}
+
+function renderHorizontalTimeline(visible) {
+  if (!visible.length) {
+    elements.horizontalCanvas.innerHTML = '';
+    return;
+  }
+
+  const years = visible.flatMap(event => {
+    const year = Number(event.year);
+    const endYear = Number(event.endYear);
+    return Number.isFinite(endYear) ? [year, endYear] : [year];
+  }).filter(Number.isFinite);
+  if (!years.length) {
+    elements.horizontalCanvas.innerHTML = '';
+    return;
+  }
+
+  const minYear = Math.floor(Math.min(...years) / 100) * 100;
+  const maxYear = Math.max(minYear + 100, Math.ceil(Math.max(...years) / 100) * 100);
+  const totalYears = Math.max(100, maxYear - minYear);
+  const rulerWidth = totalYears * timelineScale;
+  const canvasWidth = HORIZONTAL_LABEL_WIDTH + rulerWidth + 80;
+  const yearStep = Math.max(1, niceStep(totalYears / (420 * (timelineScale / BASE_TIMELINE_SCALE))));
+  const centuryStep = Math.max(100, niceStep(totalYears / 420 / 100) * 100);
+  const decadeStep = Math.max(10, niceStep(totalYears / 180));
+
+  const yearTicks = [];
+  const firstYearTick = Math.ceil(minYear / yearStep) * yearStep;
+  for (let year = firstYearTick; year <= maxYear; year += yearStep) {
+    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const isDecade = year % 10 === 0;
+    yearTicks.push(`<div class="time-tick ${isDecade ? 'decade' : 'year'}" style="left:${x}px" aria-hidden="true">${isDecade && yearStep <= decadeStep && timelineScale >= 6 ? `<span>${escapeHtml(formatTimelineYear(year))}</span>` : ''}</div>`);
+  }
+
+  const centuryTicks = [];
+  const firstCenturyTick = Math.ceil(minYear / centuryStep) * centuryStep;
+  for (let year = firstCenturyTick; year <= maxYear; year += centuryStep) {
+    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    centuryTicks.push(`<div class="time-tick century" style="left:${x}px" aria-hidden="true"><span>${escapeHtml(formatCenturyTick(year))}</span></div>`);
+  }
+
+  const decadeTicks = [];
+  const firstDecade = Math.ceil(minYear / decadeStep) * decadeStep;
+  for (let year = firstDecade; year <= maxYear; year += decadeStep) {
+    if (year % centuryStep === 0) continue;
+    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    decadeTicks.push(`<div class="ruler-decade-tick" style="left:${x}px" aria-hidden="true"></div>`);
+  }
+
+  const rows = visible.map(event => {
+    const year = Number(event.year);
+    const endYear = event.endYear == null ? null : Number(event.endYear);
+    const left = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const label = formatTimelineYear(year);
+    const title = escapeHtml(event.title);
+    const dateLabel = endYear !== null && Number.isFinite(endYear)
+      ? `${label} - ${formatTimelineYear(endYear)}`
+      : label;
+    const marker = endYear !== null && Number.isFinite(endYear)
+      ? `<div class="horizontal-period" style="left:${left}px;width:${Math.max(timelineScale, (endYear - year) * timelineScale)}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`
+      : `<div class="horizontal-year-marker" style="left:${left}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`;
+
+    return `<article class="horizontal-event-row" data-id="${escapeHtml(event.id)}">
+      <button class="horizontal-event-label" type="button" data-id="${escapeHtml(event.id)}" title="Edit ${title}">
+        <strong>${title}</strong><span>${escapeHtml(dateLabel)}</span>
+      </button>
+      <div class="horizontal-event-track">${marker}</div>
+    </article>`;
+  }).join('');
+
+  elements.horizontalCanvas.style.width = `${canvasWidth}px`;
+  elements.horizontalCanvas.innerHTML = `
+    <div class="horizontal-ruler" style="width:${canvasWidth}px">
+      <div class="ruler-label">${formatTimelineYear(minYear)} — ${formatTimelineYear(maxYear)}</div>
+      <div class="ruler-track" style="left:${HORIZONTAL_LABEL_WIDTH}px;width:${rulerWidth}px">${yearTicks.join('')}${decadeTicks.join('')}${centuryTicks.join('')}</div>
+    </div>
+    ${rows}`;
+
+  elements.zoomLabel.textContent = `${Math.round((timelineScale / BASE_TIMELINE_SCALE) * 100)}%`;
 }
 
 function jumpToClosestYear(targetYear) {
@@ -335,6 +448,24 @@ function updateHeaderCollapseState() {
   elements.backToTop.hidden = window.scrollY < 360;
 }
 
+function setHorizontalView(enabled) {
+  horizontalViewEnabled = enabled && window.matchMedia('(min-width: 701px)').matches;
+  document.body.classList.toggle('horizontal-view', horizontalViewEnabled);
+  elements.horizontalViewToggle.setAttribute('aria-pressed', String(horizontalViewEnabled));
+  elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show vertical timeline' : 'Show horizontal timeline');
+  elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Vertical timeline' : 'Horizontal timeline';
+}
+
+function changeTimelineScale(nextScale) {
+  const oldScale = timelineScale;
+  const viewport = elements.horizontalViewport;
+  const center = viewport.scrollLeft + viewport.clientWidth / 2;
+  timelineScale = Math.min(MAX_TIMELINE_SCALE, Math.max(MIN_TIMELINE_SCALE, nextScale));
+  renderHorizontalTimeline(visibleEvents());
+  const newCenter = center * (timelineScale / oldScale);
+  viewport.scrollLeft = Math.max(0, newCenter - viewport.clientWidth / 2);
+}
+
 function recalculateCollapseSupport() {
   const wasCollapsed = document.body.classList.contains('scrolled');
   if (wasCollapsed) document.body.classList.remove('scrolled');
@@ -417,6 +548,20 @@ elements.timeline.addEventListener('keydown', event => {
   event.preventDefault();
   openForm(events.find(item => item.id === card.dataset.id));
 });
+
+elements.horizontalCanvas.addEventListener('click', event => {
+  const eventButton = event.target.closest('[data-id]');
+  if (!eventButton) return;
+  openForm(events.find(item => item.id === eventButton.dataset.id));
+});
+
+elements.horizontalViewToggle.addEventListener('click', () => {
+  setHorizontalView(!horizontalViewEnabled);
+});
+
+elements.zoomIn.addEventListener('click', () => changeTimelineScale(timelineScale * 1.5));
+elements.zoomOut.addEventListener('click', () => changeTimelineScale(timelineScale / 1.5));
+elements.zoomReset.addEventListener('click', () => changeTimelineScale(BASE_TIMELINE_SCALE));
 
 elements.tagsInput.addEventListener('input', () => {
   activeTagSuggestionIndex = -1;
@@ -518,6 +663,7 @@ updateThemeColor();
 colorPreference.addEventListener?.('change', updateThemeColor);
 window.addEventListener('scroll', updateHeaderCollapseState, { passive: true });
 window.addEventListener('resize', () => {
+  if (!window.matchMedia('(min-width: 701px)').matches) setHorizontalView(false);
   recalculateCollapseSupport();
   updateHeaderCollapseState();
 }, { passive: true });

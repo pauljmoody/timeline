@@ -17,6 +17,9 @@
         <button class="icon-button" id="searchToggle" type="button" aria-label="Search timeline">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
         </button>
+        <button class="icon-button desktop-view-toggle" id="horizontalViewToggle" type="button" aria-label="Show horizontal timeline" aria-pressed="false" title="Horizontal timeline">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4M4 12h4M4 19h4M10 5h10M10 12h10M10 19h10"></path><circle cx="6" cy="5" r="1"></circle><circle cx="6" cy="12" r="1"></circle><circle cx="6" cy="19" r="1"></circle></svg>
+        </button>
         <button class="primary-button" id="newEventButton" type="button">
           <span aria-hidden="true">+</span> New event
         </button>
@@ -50,6 +53,20 @@
 
       <section class="timeline-shell" aria-live="polite">
         <div id="timeline" class="timeline"></div>
+        <section class="horizontal-timeline" id="horizontalTimeline" aria-label="Horizontal timeline" hidden>
+          <div class="horizontal-toolbar">
+            <p>Chronological view <span>· periods span their duration</span></p>
+            <div class="zoom-controls" aria-label="Timeline scale controls">
+              <button class="secondary-button zoom-button" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+              <span id="zoomLabel" aria-live="polite">100%</span>
+              <button class="secondary-button zoom-button" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button class="secondary-button zoom-reset" id="zoomReset" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="horizontal-viewport" id="horizontalViewport" tabindex="0" aria-label="Scrollable horizontal timeline">
+            <div class="horizontal-canvas" id="horizontalCanvas"></div>
+          </div>
+        </section>
         <div id="emptyState" class="empty-state" hidden>
           <div class="empty-mark">◇</div>
           <h2>No events found</h2>
