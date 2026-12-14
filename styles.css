@@ -652,3 +652,14 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .era-heading span { width: 40px; }
   .event-year { font-size: 14px; }
 }
+
+.place-picker { position: relative; display: grid; gap: 6px; }
+.place-picker > label { display: grid; gap: 6px; }
+.place-picker-box { position: relative; display: flex; }
+.place-picker-box input { flex: 1; padding-right: 36px; }
+.place-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 32px; min-height: 32px; border: 0; background: transparent; font-size: 1.2rem; cursor: pointer; color: inherit; }
+.place-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 220px; overflow-y: auto; background: Canvas; color: CanvasText; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+.place-results li { padding: 10px; border-radius: 6px; cursor: pointer; }
+.place-results li[aria-selected="true"], .place-results li[role="option"]:hover { background: rgba(128, 128, 128, 0.25); }
+.place-results .place-empty { cursor: default; opacity: 0.7; }
+.place-picker[hidden] { display: none; }

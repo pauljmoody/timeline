@@ -649,15 +649,133 @@ function syncEntryTypeFields() {
   elements.form.querySelector('[type="submit"]').textContent = `Save ${label}`;
 }
 
-function populatePlaceSelectors(event) {
-  const places = events.filter(item => entryTypeOf(item) === 'place' && item.id !== event?.id)
+const placePickerIds = ['eventPlace', 'birthPlace', 'restPlace'];
+let placePickersReady = false;
+let placePickerExcludeId = '';
+
+function placeLabel(place) {
+  return [place.title, place.location].filter(Boolean).join(' — ');
+}
+
+function searchPlaces(query, excludeId = '') {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return events
+    .filter(item => entryTypeOf(item) === 'place' && item.id !== excludeId)
+    .filter(item => {
+      const text = `${item.title} ${item.location || ''}`.toLowerCase();
+      return terms.every(term => text.includes(term));
+    })
     .sort((a, b) => a.title.localeCompare(b.title) || (a.location || '').localeCompare(b.location || ''));
-  const options = places.map(place => `<option value="${escapeHtml(place.id)}">${escapeHtml([place.title, place.location].filter(Boolean).join(' — '))}</option>`).join('');
-  for (const [selector, value] of [['#eventPlace', event?.placeId], ['#birthPlace', event?.birthPlaceId], ['#restPlace', event?.restPlaceId]]) {
-    const select = document.querySelector(selector);
-    select.innerHTML = `<option value="">No linked place</option>${options}`;
-    select.value = value || '';
+}
+
+function setPlacePicker(id, placeId) {
+  const hidden = document.querySelector(`#${id}`);
+  const search = document.querySelector(`#${id}Search`);
+  const place = placeId ? events.find(item => item.id === placeId) : null;
+  hidden.value = place ? place.id : '';
+  search.value = place ? placeLabel(place) : '';
+  document.querySelector(`#${id}Field .place-clear`).hidden = !place;
+}
+
+function closePlaceList(id) {
+  const list = document.querySelector(`#${id}List`);
+  const search = document.querySelector(`#${id}Search`);
+  list.hidden = true;
+  list.innerHTML = '';
+  search.setAttribute('aria-expanded', 'false');
+  search.removeAttribute('aria-activedescendant');
+}
+
+function renderPlaceList(id) {
+  const search = document.querySelector(`#${id}Search`);
+  const list = document.querySelector(`#${id}List`);
+  const query = search.value.trim();
+  const matches = searchPlaces(document.querySelector(`#${id}`).value ? '' : query, placePickerExcludeId);
+  const shown = matches.slice(0, 8);
+  list.innerHTML = shown.length
+    ? shown.map((place, index) => `<li role="option" id="${id}Option${index}" data-id="${escapeHtml(place.id)}" aria-selected="false">${escapeHtml(placeLabel(place))}</li>`).join('')
+    : '<li class="place-empty" role="presentation">No matching places</li>';
+  if (matches.length > shown.length) {
+    list.insertAdjacentHTML('beforeend', `<li class="place-empty" role="presentation">${matches.length - shown.length} more — keep typing to narrow</li>`);
   }
+  list.hidden = false;
+  search.setAttribute('aria-expanded', 'true');
+  search.removeAttribute('aria-activedescendant');
+}
+
+function highlightPlaceOption(id, delta) {
+  const options = [...document.querySelectorAll(`#${id}List [role="option"]`)];
+  if (!options.length) return;
+  const current = options.findIndex(option => option.getAttribute('aria-selected') === 'true');
+  const next = (current + delta + options.length) % options.length;
+  options.forEach((option, index) => option.setAttribute('aria-selected', String(index === next)));
+  document.querySelector(`#${id}Search`).setAttribute('aria-activedescendant', options[next].id);
+  options[next].scrollIntoView({ block: 'nearest' });
+}
+
+function setupPlacePickers() {
+  if (placePickersReady) return;
+  placePickersReady = true;
+  for (const id of placePickerIds) {
+    const search = document.querySelector(`#${id}Search`);
+    const list = document.querySelector(`#${id}List`);
+    const choose = placeId => {
+      setPlacePicker(id, placeId);
+      closePlaceList(id);
+    };
+    search.addEventListener('input', () => {
+      document.querySelector(`#${id}`).value = '';
+      document.querySelector(`#${id}Field .place-clear`).hidden = !search.value;
+      renderPlaceList(id);
+    });
+    search.addEventListener('focus', () => {
+      if (!document.querySelector(`#${id}`).value) renderPlaceList(id);
+    });
+    search.addEventListener('keydown', event => {
+      const open = !list.hidden;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (!open) renderPlaceList(id);
+        highlightPlaceOption(id, 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!open) renderPlaceList(id);
+        highlightPlaceOption(id, -1);
+      } else if (event.key === 'Enter' && open) {
+        event.preventDefault();
+        const active = list.querySelector('[aria-selected="true"]') || (list.querySelectorAll('[role="option"]').length === 1 ? list.querySelector('[role="option"]') : null);
+        if (active) choose(active.dataset.id);
+      } else if (event.key === 'Escape' && open) {
+        event.preventDefault();
+        event.stopPropagation();
+        closePlaceList(id);
+      }
+    });
+    search.addEventListener('blur', () => setTimeout(() => {
+      closePlaceList(id);
+      if (!document.querySelector(`#${id}`).value) search.value = '';
+      document.querySelector(`#${id}Field .place-clear`).hidden = !document.querySelector(`#${id}`).value;
+    }, 150));
+    list.addEventListener('mousedown', event => event.preventDefault());
+    list.addEventListener('click', event => {
+      const option = event.target.closest('[role="option"]');
+      if (option) choose(option.dataset.id);
+    });
+    document.querySelector(`#${id}Field .place-clear`).addEventListener('click', () => {
+      setPlacePicker(id, null);
+      closePlaceList(id);
+      search.focus();
+    });
+  }
+}
+
+function populatePlaceSelectors(event) {
+  setupPlacePickers();
+  placePickerExcludeId = event?.id || '';
+  setPlacePicker('eventPlace', event?.placeId);
+  setPlacePicker('birthPlace', event?.birthPlaceId);
+  setPlacePicker('restPlace', event?.restPlaceId);
+  for (const id of placePickerIds) closePlaceList(id);
 }
 
 function openForm(event = null) {
