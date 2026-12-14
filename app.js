@@ -15,12 +15,26 @@ const elements = {
 let activeDecade = null;
 
 function eraLabel(year) {
-  if (year >= 2000) return '21st century';
-  if (year >= 1900) return '20th century';
-  if (year >= 1800) return '19th century';
-  if (year >= 1700) return '18th century';
-  if (year >= 0) return 'CE';
-  return 'BCE';
+  if (!Number.isFinite(year) || year === 0) return 'Unknown era';
+
+  const suffix = value => {
+    const mod100 = value % 100;
+    if (mod100 >= 11 && mod100 <= 13) return 'th';
+    const mod10 = value % 10;
+    if (mod10 === 1) return 'st';
+    if (mod10 === 2) return 'nd';
+    if (mod10 === 3) return 'rd';
+    return 'th';
+  };
+
+  if (year > 0) {
+    const century = Math.floor((year - 1) / 100) + 1;
+    return `${century}${suffix(century)} century`;
+  }
+
+  const bceYear = Math.abs(year);
+  const century = Math.floor((bceYear - 1) / 100) + 1;
+  return `${century}${suffix(century)} century BCE`;
 }
 
 function sortedEvents() {
