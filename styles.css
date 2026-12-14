@@ -108,6 +108,10 @@ button { cursor: pointer; }
   stroke-linecap: round;
 }
 .desktop-view-toggle svg { width: 21px; }
+.fullscreen-toggle svg { width: 19px; }
+.fullscreen-exit-icon { display: none; }
+.fullscreen-toggle[aria-pressed="true"] .fullscreen-enter-icon { display: none; }
+.fullscreen-toggle[aria-pressed="true"] .fullscreen-exit-icon { display: block; }
 
 .primary-button, .secondary-button, .danger-button {
   min-height: 42px;

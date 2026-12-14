@@ -8,6 +8,7 @@ const elements = {
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
   centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
   horizontalViewToggle: document.querySelector('#horizontalViewToggle'), horizontalTimeline: document.querySelector('#horizontalTimeline'),
+  fullscreenToggle: document.querySelector('#fullscreenToggle'),
   horizontalViewport: document.querySelector('#horizontalViewport'), horizontalCanvas: document.querySelector('#horizontalCanvas'),
   zoomIn: document.querySelector('#zoomIn'), zoomOut: document.querySelector('#zoomOut'), zoomReset: document.querySelector('#zoomReset'),
   zoomLabel: document.querySelector('#zoomLabel'),
@@ -492,6 +493,26 @@ function setHorizontalView(enabled) {
   elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Standard timeline' : 'Gantt view';
 }
 
+function syncFullscreenControl() {
+  const active = Boolean(document.fullscreenElement);
+  elements.fullscreenToggle.setAttribute('aria-pressed', String(active));
+  elements.fullscreenToggle.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+  elements.fullscreenToggle.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch (error) {
+    console.error('Fullscreen is unavailable in this browser context.', error);
+  }
+  syncFullscreenControl();
+}
+
 function changeTimelineScale(nextScale) {
   const oldScale = timelineScale;
   const viewport = elements.horizontalViewport;
@@ -594,6 +615,9 @@ elements.horizontalCanvas.addEventListener('click', event => {
 elements.horizontalViewToggle.addEventListener('click', () => {
   setHorizontalView(!horizontalViewEnabled);
 });
+
+elements.fullscreenToggle.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', syncFullscreenControl);
 
 elements.zoomIn.addEventListener('click', () => changeTimelineScale(timelineScale * 1.5));
 elements.zoomOut.addEventListener('click', () => changeTimelineScale(timelineScale / 1.5));
