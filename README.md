@@ -36,6 +36,10 @@ npx wrangler d1 execute commonplace-timeline --remote --command "SELECT * FROM e
 
 ## Deploy
 
+The production workflow runs on pushes to `main`, applies pending D1 migrations, and deploys to Cloudflare Pages. To enable it, add the GitHub Actions repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Create the token in Cloudflare with Account-level **Cloudflare Pages: Edit** and **D1: Edit** permissions for this account. Do not commit the token to the repository. You can also trigger the workflow manually from GitHub Actions.
+
+Until those secrets are configured, or if the workflow fails, deploy manually after applying pending remote migrations:
+
 ```sh
 npx wrangler pages deploy . --project-name commonplace-timeline --branch main
 ```
@@ -48,7 +52,7 @@ The footer timestamp is refreshed automatically before every commit by the repos
 git config core.hooksPath .githooks
 ```
 
-Commits pushed to Cloudflare then include their UTC commit-build timestamp in the footer.
+Commits pushed to GitHub then include their UTC commit-build timestamp in the footer. A push only deploys automatically when the workflow credentials are configured.
 
 GitHub Pages is no longer the recommended host because this app uses Cloudflare Pages Functions and D1.
 

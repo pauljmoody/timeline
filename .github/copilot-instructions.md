@@ -17,3 +17,4 @@ A static, local-first personal history timeline built with plain HTML, CSS, and 
 - Keep the implementation dependency-free.
 - Preserve responsive behavior and keyboard accessibility.
 - Do not add a framework or backend database service beyond Cloudflare D1 and Pages Functions.
+- After changes, run appropriate checks, commit and push to `main`, and ensure the production site is deployed. The pre-commit hook refreshes the footer timestamp. Apply pending D1 migrations before deploying; verify the live build. If automatic deployment is not configured or fails, deploy with Wrangler and report any blocker.
