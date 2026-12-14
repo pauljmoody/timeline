@@ -418,6 +418,11 @@ function jumpToCentury(centuryStart) {
   const numericCenturyStart = Number(centuryStart);
   if (!Number.isFinite(numericCenturyStart)) return;
 
+  if (horizontalViewEnabled) {
+    jumpToGanttCentury(numericCenturyStart);
+    return;
+  }
+
   const rows = [...elements.timeline.querySelectorAll('.event-row[data-year]')];
   const target = rows.find(row => {
     const year = Number(row.dataset.year);
@@ -431,6 +436,38 @@ function jumpToCentury(centuryStart) {
   });
 
   scrollToTimelineRow(target);
+}
+
+function jumpToGanttCentury(centuryStart) {
+  const visible = visibleEvents();
+  const firstInCentury = visible.find(event => {
+    const year = Number(event.year);
+    return Number.isFinite(year) && year >= centuryStart && year < centuryStart + 100;
+  });
+  if (!firstInCentury) return;
+
+  activeCentury = centuryStart;
+  elements.centuryFilters.querySelectorAll('.century-button').forEach(button => {
+    button.classList.toggle('active', Number(button.dataset.century) === activeCentury);
+  });
+
+  const minYear = Math.min(...visible.flatMap(event => {
+    const start = Number(event.year);
+    const end = event.endYear == null ? start : Number(event.endYear);
+    return [start, end].filter(Number.isFinite);
+  }));
+  const targetLeft = HORIZONTAL_LABEL_WIDTH + (centuryStart - minYear) * timelineScale;
+  const maxScroll = Math.max(0, elements.horizontalViewport.scrollWidth - elements.horizontalViewport.clientWidth);
+  const targetScroll = Math.max(0, Math.min(maxScroll, targetLeft - HORIZONTAL_LABEL_WIDTH));
+  elements.horizontalViewport.scrollTo({ left: targetScroll, behavior: 'smooth' });
+
+  const eventRow = [...elements.horizontalCanvas.querySelectorAll('.horizontal-event-row')]
+    .find(row => row.querySelector(`[data-id="${CSS.escape(firstInCentury.id)}"]`));
+  if (!eventRow) return;
+  eventRow.classList.remove('year-match');
+  void eventRow.offsetWidth;
+  eventRow.classList.add('year-match');
+  window.setTimeout(() => eventRow.classList.remove('year-match'), 1200);
 }
 
 function updateHeaderCollapseState() {

@@ -281,6 +281,7 @@ body.scrolled .hero {
 .ruler-decade-tick { position: absolute; top: 48px; height: 10px; border-left: 1px solid var(--muted); opacity: .7; }
 .horizontal-event-row { display: grid; grid-template-columns: 260px auto; min-height: 62px; border-bottom: 1px solid var(--line); }
 .horizontal-event-row:last-child { border-bottom: 0; }
+.horizontal-event-row.year-match { background: var(--accent-soft); }
 .horizontal-event-label { position: sticky; left: 0; z-index: 2; width: 260px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border: 0; border-right: 1px solid var(--line); padding: 8px 14px; color: var(--ink); background: var(--surface); text-align: left; }
 .horizontal-event-label:hover { background: var(--hover); }
 .horizontal-event-label strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
