@@ -668,3 +668,16 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .form-grid .visit-check { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 12px; min-height: 24px; }
 .form-grid .visit-check input { width: 18px; min-height: 18px; height: 18px; padding: 0; margin: 0; }
 @media (max-width: 700px) { .form-grid .visit-check input { width: 22px; height: 22px; min-height: 22px; } }
+
+/* Visited indicators */
+:root { --visited: #1f7a45; --visited-soft: rgba(31, 122, 69, 0.14); }
+@media (prefers-color-scheme: dark) { :root { --visited: #5fd08c; --visited-soft: rgba(95, 208, 140, 0.18); } }
+.visited-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 5px; border-radius: 50%; background: var(--visited); color: #fff; font-size: 10px; font-weight: 900; line-height: 1; vertical-align: middle; }
+.event-meta a.visited-location { color: var(--visited); font-weight: 800; text-decoration-color: var(--visited); }
+.event-card.visited { border-left: 5px solid var(--visited); background-image: linear-gradient(90deg, var(--visited-soft), transparent 40%); }
+.visited-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--visited); color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.horizontal-event-row.visited .horizontal-event-label { border-left: 5px solid var(--visited); background: linear-gradient(90deg, var(--visited-soft), var(--surface) 80%); }
+.horizontal-event-row.visited .horizontal-period { border-color: var(--visited); background: var(--visited-soft); border-width: 2px; }
+.horizontal-event-row.visited .horizontal-period span { color: var(--visited); }
+.horizontal-event-row.visited .horizontal-year-marker { background: var(--visited); box-shadow: 0 0 0 2px var(--visited); width: 14px; height: 14px; }
+.horizontal-event-row.visited .horizontal-year-marker span { color: var(--visited); font-weight: 700; }

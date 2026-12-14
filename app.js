@@ -144,8 +144,15 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function mapLink(location, label = location) {
+function hasVisited(event) {
+  return Array.isArray(event?.visitedFields) && event.visitedFields.length > 0;
+}
+
+function mapLink(location, label = location, visited = false) {
   if (!location) return '';
+  if (visited) {
+    return `<a data-map-link class="visited-location" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}" target="_blank" rel="noopener noreferrer" aria-label="Visited: open ${escapeHtml(location)} in Google Maps"><span class="visited-mark" aria-hidden="true">✓</span>${escapeHtml(label)}</a>`;
+  }
   return `<a data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(location)} in Google Maps">${escapeHtml(label)}</a>`;
 }
 
@@ -303,22 +310,23 @@ function render() {
     const birth = placeText(event.birthPlaceId);
     const rest = placeText(event.restPlaceId);
     const eventPlace = placeText(event.placeId);
-    const visit = key => ((event.visitedFields || []).includes(key) ? '✓ ' : '');
+    const visit = key => (event.visitedFields || []).includes(key);
     const locations = type === 'person'
-      ? [birth && mapLink(birth, `${visit('birthPlaceId')}Born · ${birth}`), event.birthLocation && mapLink(event.birthLocation, `${visit('birthLocation')}Birth location · ${event.birthLocation}`), rest && mapLink(rest, `${visit('restPlaceId')}Resting place · ${rest}`), event.placeOfRest && mapLink(event.placeOfRest, `${visit('placeOfRest')}Rest location · ${event.placeOfRest}`)].filter(Boolean)
-      : [eventPlace && mapLink(eventPlace, `${visit('placeId')}⌖ ${eventPlace}`), event.location && mapLink(event.location, `${visit('location')}⌖ ${event.location}`)].filter(Boolean);
+      ? [birth && mapLink(birth, `Born · ${birth}`, visit('birthPlaceId')), event.birthLocation && mapLink(event.birthLocation, `Birth location · ${event.birthLocation}`, visit('birthLocation')), rest && mapLink(rest, `Resting place · ${rest}`, visit('restPlaceId')), event.placeOfRest && mapLink(event.placeOfRest, `Rest location · ${event.placeOfRest}`, visit('placeOfRest'))].filter(Boolean)
+      : [eventPlace && mapLink(eventPlace, `⌖ ${eventPlace}`, visit('placeId')), event.location && mapLink(event.location, `⌖ ${event.location}`, visit('location'))].filter(Boolean);
+    const visited = hasVisited(event);
     const location = locations.join('');
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
-    return `${heading}<article class="event-row" ${hasYear(event) ? `data-year="${escapeHtml(event.year)}"` : ''} data-event-id="${escapeHtml(event.id)}" data-entry-type="${type}">
+    return `${heading}<article class="event-row" ${hasYear(event) ? `data-year="${escapeHtml(event.year)}"` : ''} data-event-id="${escapeHtml(event.id)}" data-entry-type="${type}"${visited ? ' data-visited="true"' : ''}>
       <div class="event-year">${escapeHtml(year)}</div>
-      <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
+      <div class="event-card${visited ? ' visited' : ''}" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
           <h2>${escapeHtml(event.title)} ${rangeLabel ? `<small style="color:var(--muted);font-size:.7em">${escapeHtml(rangeLabel)}</small>` : ''}</h2>
           <div class="event-meta">${location}</div>
           ${description}
         </div>
-        <div class="event-badges"><span class="entry-type-tag">${entryTypeLabel(type)}</span><span class="category-tag">${escapeHtml(event.category)}</span></div>
+        <div class="event-badges">${visited ? '<span class="visited-badge">✓ Visited</span>' : ''}<span class="entry-type-tag">${entryTypeLabel(type)}</span><span class="category-tag">${escapeHtml(event.category)}</span></div>
       </div>
     </article>`;
   }).join('');
@@ -348,9 +356,9 @@ function niceStep(rawStep) {
 
 function renderUndatedGanttRows(entries) {
   return entries.filter(event => !hasYear(event)).map(event => `
-    <article class="horizontal-event-row" data-id="${escapeHtml(event.id)}">
+    <article class="horizontal-event-row${hasVisited(event) ? ' visited' : ''}" data-id="${escapeHtml(event.id)}">
       <button class="horizontal-event-label" type="button" data-id="${escapeHtml(event.id)}" title="Edit ${escapeHtml(event.title)}">
-        <strong>${escapeHtml(event.title)}</strong><span>${entryTypeLabel(entryTypeOf(event))} · Undated</span>
+        <strong>${hasVisited(event) ? '<span class="visited-mark" aria-label="Visited">✓</span> ' : ''}${escapeHtml(event.title)}</strong><span>${entryTypeLabel(entryTypeOf(event))} · Undated</span>
       </button>
       <div class="horizontal-event-track"></div>
     </article>`).join('');
@@ -428,9 +436,10 @@ function renderHorizontalTimeline(visible) {
       ? `<div class="horizontal-period" style="left:${left}px;width:${Math.max(timelineScale, (barEndYear - year) * timelineScale)}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`
       : `<div class="horizontal-year-marker" style="left:${left}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`;
 
-    return `<article class="horizontal-event-row" data-id="${escapeHtml(event.id)}">
+    const visited = hasVisited(event);
+    return `<article class="horizontal-event-row${visited ? ' visited' : ''}" data-id="${escapeHtml(event.id)}">
       <button class="horizontal-event-label" type="button" data-id="${escapeHtml(event.id)}" title="Edit ${title}">
-        <strong>${title}</strong><span>${entryTypeLabel(entryTypeOf(event))} · ${escapeHtml(dateLabel)}</span>
+        <strong>${visited ? '<span class="visited-mark" aria-label="Visited">✓</span> ' : ''}${title}</strong><span>${entryTypeLabel(entryTypeOf(event))} · ${escapeHtml(dateLabel)}</span>
       </button>
       <div class="horizontal-event-track">${marker}</div>
     </article>`;
