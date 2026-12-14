@@ -179,6 +179,19 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 .filter-button:hover { color: var(--ink); background: var(--hover); }
 .filter-button.active { color: var(--ink); border-color: var(--line); background: var(--surface); }
 
+.personal-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.personal-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
 .search-wrap {
   min-width: 290px;
   height: 42px;
@@ -512,6 +525,7 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .stats { display: none; }
 
   .controls { min-height: 62px; align-items: stretch; gap: 8px; padding: 10px 0; }
+  .personal-toggle { align-self: flex-start; min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 12px; }
   .filter-row {
     flex-wrap: nowrap;
     overflow-x: auto;

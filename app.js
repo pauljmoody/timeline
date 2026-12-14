@@ -6,6 +6,7 @@ const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
+  showPersonal: document.querySelector('#showPersonal'),
   centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
   horizontalViewToggle: document.querySelector('#horizontalViewToggle'), horizontalTimeline: document.querySelector('#horizontalTimeline'),
   fullscreenToggle: document.querySelector('#fullscreenToggle'),
@@ -24,6 +25,7 @@ let isHeaderCollapsed = false;
 let collapseSupported = false;
 let horizontalViewEnabled = false;
 let timelineScale = 12;
+let showPersonalEntries = localStorage.getItem('commonplace-show-personal') !== 'false';
 const BASE_TIMELINE_SCALE = 12;
 const MIN_TIMELINE_SCALE = 2;
 const MAX_TIMELINE_SCALE = 80;
@@ -59,6 +61,7 @@ function sortedEvents() {
 function visibleEvents() {
   const query = elements.searchInput.value.trim().toLowerCase();
   return sortedEvents().filter(event => {
+    if (!showPersonalEntries && event.category === 'Personal') return false;
     const eventTags = (event.tags || []).filter(Boolean).map(tag => String(tag).trim());
     const tagMatches = activeTag === 'All' || eventTags.some(tag => tag.toLowerCase() === activeTag.toLowerCase());
     const searchable = [
@@ -77,6 +80,7 @@ function visibleEvents() {
 
 function eventsForActiveTag() {
   return sortedEvents().filter(event => {
+    if (!showPersonalEntries && event.category === 'Personal') return false;
     if (activeTag === 'All') return true;
     return (event.tags || []).some(tag => String(tag || '').trim().toLowerCase() === activeTag.toLowerCase());
   });
@@ -89,8 +93,9 @@ function escapeHtml(value) {
 }
 
 function renderFilters() {
+  const includedEvents = showPersonalEntries ? events : events.filter(event => event.category !== 'Personal');
   const tagMap = new Map();
-  events.forEach(event => {
+  includedEvents.forEach(event => {
     (event.tags || []).forEach(rawTag => {
       const tag = String(rawTag || '').trim();
       if (!tag) return;
@@ -100,6 +105,7 @@ function renderFilters() {
   });
 
   const tags = ['All', ...[...tagMap.values()].sort((a, b) => a.localeCompare(b))];
+  if (!tags.some(tag => tag.toLowerCase() === activeTag.toLowerCase())) activeTag = 'All';
   elements.categoryFilters.innerHTML = tags.map(tag => `
     <button class="filter-button ${tag === activeTag ? 'active' : ''}" type="button" data-tag="${escapeHtml(tag)}">
       ${escapeHtml(tag)}
@@ -566,6 +572,13 @@ document.querySelector('#searchToggle').addEventListener('click', () => {
 });
 
 elements.searchInput.addEventListener('input', render);
+
+elements.showPersonal.checked = showPersonalEntries;
+elements.showPersonal.addEventListener('change', () => {
+  showPersonalEntries = elements.showPersonal.checked;
+  localStorage.setItem('commonplace-show-personal', String(showPersonalEntries));
+  render();
+});
 
 elements.searchInput.addEventListener('keydown', event => {
   if (event.key !== 'Enter') return;
