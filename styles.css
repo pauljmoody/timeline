@@ -284,6 +284,7 @@ body.scrolled .hero {
 
 .hero,
 .controls,
+.type-rail,
 .century-rail {
   transition: max-height 240ms ease, opacity 180ms ease, padding 220ms ease, border-color 220ms ease;
 }
@@ -681,3 +682,6 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .horizontal-event-row.visited .horizontal-period span { color: var(--visited); }
 .horizontal-event-row.visited .horizontal-year-marker { background: var(--visited); box-shadow: 0 0 0 2px var(--visited); width: 14px; height: 14px; }
 .horizontal-event-row.visited .horizontal-year-marker span { color: var(--visited); font-weight: 700; }
+
+.type-rail { border-top: 1px solid var(--line); padding: 10px 0; }
+@media (max-width: 700px) { .type-rail { padding: 8px 0; } .type-filters { flex: 1 1 100%; order: 0; } }
