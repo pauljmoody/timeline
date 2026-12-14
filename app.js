@@ -6,6 +6,7 @@ const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
+  entryTypeFilters: document.querySelector('#entryTypeFilters'),
   showPersonal: document.querySelector('#showPersonal'),
   centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
   horizontalViewToggle: document.querySelector('#horizontalViewToggle'), horizontalTimeline: document.querySelector('#horizontalTimeline'),
@@ -25,6 +26,13 @@ let isHeaderCollapsed = false;
 let collapseSupported = false;
 let horizontalViewEnabled = false;
 let timelineScale = 12;
+let visibleEntryTypes = (() => {
+  try {
+    return { person: true, event: true, building: true, ...JSON.parse(localStorage.getItem('commonplace-visible-entry-types') || '{}') };
+  } catch (_) {
+    return { person: true, event: true, building: true };
+  }
+})();
 let showPersonalEntries = localStorage.getItem('commonplace-show-personal') !== 'false';
 const BASE_TIMELINE_SCALE = 12;
 const MIN_TIMELINE_SCALE = 2;
@@ -58,17 +66,36 @@ function sortedEvents() {
   return [...events].sort((a, b) => Number(a.year) - Number(b.year));
 }
 
+function entryTypeOf(event) {
+  return ['person', 'event', 'building'].includes(event.entryType) ? event.entryType : 'event';
+}
+
+function entryTypeLabel(type) {
+  return ({ person: 'Person', event: 'Event', building: 'Building' })[type] || 'Event';
+}
+
+function entryTypeVisible(event) {
+  return visibleEntryTypes[entryTypeOf(event)] !== false;
+}
+
+function entryVisible(event) {
+  return entryTypeVisible(event) && (showPersonalEntries || event.category !== 'Personal');
+}
+
 function visibleEvents() {
   const query = elements.searchInput.value.trim().toLowerCase();
   return sortedEvents().filter(event => {
-    if (!showPersonalEntries && event.category === 'Personal') return false;
+    if (!entryVisible(event)) return false;
     const eventTags = (event.tags || []).filter(Boolean).map(tag => String(tag).trim());
     const tagMatches = activeTag === 'All' || eventTags.some(tag => tag.toLowerCase() === activeTag.toLowerCase());
     const searchable = [
       event.title,
       event.location,
+      event.birthLocation,
+      event.placeOfRest,
       event.description,
       event.category,
+      entryTypeOf(event),
       event.year,
       event.endYear,
       ...(event.tags || [])
@@ -80,7 +107,7 @@ function visibleEvents() {
 
 function eventsForActiveTag() {
   return sortedEvents().filter(event => {
-    if (!showPersonalEntries && event.category === 'Personal') return false;
+    if (!entryVisible(event)) return false;
     if (activeTag === 'All') return true;
     return (event.tags || []).some(tag => String(tag || '').trim().toLowerCase() === activeTag.toLowerCase());
   });
@@ -92,8 +119,13 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function mapLink(location, label = location) {
+  if (!location) return '';
+  return `<a data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(location)} in Google Maps">${escapeHtml(label)}</a>`;
+}
+
 function renderFilters() {
-  const includedEvents = showPersonalEntries ? events : events.filter(event => event.category !== 'Personal');
+  const includedEvents = events.filter(entryVisible);
   const tagMap = new Map();
   includedEvents.forEach(event => {
     (event.tags || []).forEach(rawTag => {
@@ -231,6 +263,7 @@ function render() {
 
   let previousEra = null;
   elements.timeline.innerHTML = visible.map(event => {
+    const type = entryTypeOf(event);
     const era = eraLabel(Number(event.year));
     const heading = era !== previousEra
       ? `<div class="era-heading"><span>${escapeHtml(era)}</span></div>`
@@ -238,13 +271,16 @@ function render() {
     previousEra = era;
     const year = Number(event.year) < 0 ? `${Math.abs(event.year)} BCE` : event.year;
     const endYear = event.endYear ? (Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear) : '';
-    const rangeLabel = endYear ? `${year} - ${endYear}` : '';
-    const location = event.location
-      ? `<a data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(event.location)} in Google Maps">⌖ ${escapeHtml(event.location)}</a>`
-      : '';
+    const rangeLabel = type === 'person'
+      ? `${year} – ${endYear || 'present'}`
+      : endYear ? `${year} – ${endYear}` : '';
+    const locations = type === 'person'
+      ? [event.birthLocation && mapLink(event.birthLocation, `Born · ${event.birthLocation}`), event.placeOfRest && mapLink(event.placeOfRest, `Resting place · ${event.placeOfRest}`)].filter(Boolean)
+      : [event.location && mapLink(event.location, `⌖ ${event.location}`)].filter(Boolean);
+    const location = locations.join('');
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
-    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}" data-event-id="${escapeHtml(event.id)}">
+    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}" data-event-id="${escapeHtml(event.id)}" data-entry-type="${type}">
       <div class="event-year">${escapeHtml(year)}</div>
       <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
@@ -252,7 +288,7 @@ function render() {
           <div class="event-meta">${location}</div>
           ${description}
         </div>
-        <span class="category-tag">${escapeHtml(event.category)}</span>
+        <div class="event-badges"><span class="entry-type-tag">${entryTypeLabel(type)}</span><span class="category-tag">${escapeHtml(event.category)}</span></div>
       </div>
     </article>`;
   }).join('');
@@ -289,8 +325,11 @@ function renderHorizontalTimeline(visible) {
   const startYears = visible.map(event => Number(event.year)).filter(Number.isFinite);
   const years = visible.flatMap(event => {
     const year = Number(event.year);
-    const endYear = Number(event.endYear);
-    return Number.isFinite(endYear) ? [year, endYear] : [year];
+    const endYear = event.endYear == null || event.endYear === '' ? null : Number(event.endYear);
+    if (entryTypeOf(event) === 'person' && endYear === null) {
+      return [year, Math.max(year, new Date().getFullYear())];
+    }
+    return endYear !== null && Number.isFinite(endYear) ? [year, endYear] : [year];
   }).filter(Number.isFinite);
   if (!years.length) {
     elements.horizontalCanvas.innerHTML = '';
@@ -333,19 +372,22 @@ function renderHorizontalTimeline(visible) {
   const rows = visible.map(event => {
     const year = Number(event.year);
     const endYear = event.endYear == null ? null : Number(event.endYear);
+    const ongoingPerson = entryTypeOf(event) === 'person' && endYear === null;
+    const barEndYear = ongoingPerson ? Math.max(year, new Date().getFullYear()) : endYear;
     const left = (year - minYear) * timelineScale;
     const label = formatTimelineYear(year);
     const title = escapeHtml(event.title);
-    const dateLabel = endYear !== null && Number.isFinite(endYear)
-      ? `${label} - ${formatTimelineYear(endYear)}`
+    const dateLabel = ongoingPerson
+      ? `${label} – present`
+      : endYear !== null && Number.isFinite(endYear) ? `${label} – ${formatTimelineYear(endYear)}`
       : label;
-    const marker = endYear !== null && Number.isFinite(endYear)
-      ? `<div class="horizontal-period" style="left:${left}px;width:${Math.max(timelineScale, (endYear - year) * timelineScale)}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`
+    const marker = barEndYear !== null && Number.isFinite(barEndYear)
+      ? `<div class="horizontal-period" style="left:${left}px;width:${Math.max(timelineScale, (barEndYear - year) * timelineScale)}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`
       : `<div class="horizontal-year-marker" style="left:${left}px" title="${escapeHtml(dateLabel)}"><span>${escapeHtml(dateLabel)}</span></div>`;
 
     return `<article class="horizontal-event-row" data-id="${escapeHtml(event.id)}">
       <button class="horizontal-event-label" type="button" data-id="${escapeHtml(event.id)}" title="Edit ${title}">
-        <strong>${title}</strong><span>${escapeHtml(dateLabel)}</span>
+        <strong>${title}</strong><span>${entryTypeLabel(entryTypeOf(event))} · ${escapeHtml(dateLabel)}</span>
       </button>
       <div class="horizontal-event-track">${marker}</div>
     </article>`;
@@ -542,18 +584,39 @@ function recalculateCollapseSupport() {
   if (wasCollapsed && isHeaderCollapsed) document.body.classList.add('scrolled');
 }
 
+function syncEntryTypeFields() {
+  const type = document.querySelector('#entryType').value;
+  const startLabel = document.querySelector('#startYearField span');
+  const endLabel = document.querySelector('#endYearField span');
+  startLabel.textContent = type === 'person' ? 'Birth year' : type === 'building' ? 'Built / opened year' : 'Start year';
+  endLabel.innerHTML = type === 'person' ? 'End year <em>optional · blank means present</em>' : 'End year <em>optional</em>';
+  document.querySelector('#endYearField').hidden = type === 'building';
+  document.querySelector('#locationField').hidden = type === 'person';
+  document.querySelector('#location').required = type === 'building';
+  document.querySelector('#locationLabel').innerHTML = type === 'building' ? 'Location' : 'Location <em>optional</em>';
+  document.querySelector('#birthLocationField').hidden = type !== 'person';
+  document.querySelector('#placeOfRestField').hidden = type !== 'person';
+  document.querySelector('#title').placeholder = type === 'person' ? 'Person’s name' : type === 'building' ? 'Building or structure name' : 'What happened?';
+}
+
 function openForm(event = null) {
   hideTagSuggestions();
   elements.form.reset();
   document.querySelector('#eventId').value = event?.id || '';
+  document.querySelector('#entryType').value = entryTypeOf(event || { entryType: 'event' });
   document.querySelector('#title').value = event?.title || '';
   document.querySelector('#year').value = event?.year ?? '';
   document.querySelector('#endYear').value = event?.endYear ?? '';
   document.querySelector('#location').value = event?.location || '';
+  document.querySelector('#birthLocation').value = event?.birthLocation || '';
+  document.querySelector('#placeOfRest').value = event?.placeOfRest || '';
   document.querySelector('#category').value = event?.category || 'History';
   document.querySelector('#description').value = event?.description || '';
   document.querySelector('#tags').value = (event?.tags || []).join(', ');
-  elements.dialogTitle.textContent = event ? 'Edit event' : 'New event';
+  syncEntryTypeFields();
+  const typeLabel = entryTypeLabel(document.querySelector('#entryType').value);
+  elements.dialogTitle.textContent = event ? `Edit ${typeLabel.toLowerCase()}` : `New ${typeLabel.toLowerCase()}`;
+  elements.form.querySelector('[type="submit"]').textContent = `Save ${typeLabel.toLowerCase()}`;
   elements.deleteButton.hidden = !event;
   elements.dialog.showModal();
   if (!window.matchMedia('(max-width: 700px)').matches) {
@@ -575,12 +638,24 @@ document.querySelector('#searchToggle').addEventListener('click', () => {
 
 elements.searchInput.addEventListener('input', render);
 
+elements.entryTypeFilters.querySelectorAll('[data-entry-type]').forEach(input => {
+  input.checked = visibleEntryTypes[input.dataset.entryType] !== false;
+});
+elements.entryTypeFilters.addEventListener('change', event => {
+  const input = event.target.closest('[data-entry-type]');
+  if (!input) return;
+  visibleEntryTypes[input.dataset.entryType] = input.checked;
+  localStorage.setItem('commonplace-visible-entry-types', JSON.stringify(visibleEntryTypes));
+  render();
+});
 elements.showPersonal.checked = showPersonalEntries;
 elements.showPersonal.addEventListener('change', () => {
   showPersonalEntries = elements.showPersonal.checked;
   localStorage.setItem('commonplace-show-personal', String(showPersonalEntries));
   render();
 });
+
+document.querySelector('#entryType').addEventListener('change', syncEntryTypeFields);
 
 elements.searchInput.addEventListener('keydown', event => {
   if (event.key !== 'Enter') return;
@@ -693,9 +768,12 @@ elements.form.addEventListener('submit', async event => {
   const entry = {
     id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
     title: document.querySelector('#title').value.trim(),
+    entryType: document.querySelector('#entryType').value,
     year: Number(document.querySelector('#year').value),
     endYear: document.querySelector('#endYear').value ? Number(document.querySelector('#endYear').value) : null,
     location: document.querySelector('#location').value.trim(),
+    birthLocation: document.querySelector('#birthLocation').value.trim(),
+    placeOfRest: document.querySelector('#placeOfRest').value.trim(),
     category: document.querySelector('#category').value,
     description: document.querySelector('#description').value.trim(),
     tags
@@ -714,7 +792,7 @@ elements.form.addEventListener('submit', async event => {
 elements.deleteButton.addEventListener('click', async () => {
   const id = document.querySelector('#eventId').value;
   if (!id) return;
-  if (confirm('Delete this event?')) {
+  if (confirm('Delete this entry?')) {
     try {
       await apiRequest(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
       rememberPassword();

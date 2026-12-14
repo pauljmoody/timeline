@@ -25,7 +25,7 @@
           <svg class="fullscreen-exit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5H3M21 8h-5V3M3 16h5v5M16 21v-5h5"></path></svg>
         </button>
         <button class="primary-button" id="newEventButton" type="button">
-          <span aria-hidden="true">+</span> New event
+          <span aria-hidden="true">+</span> New entry
         </button>
       </div>
     </header>
@@ -37,7 +37,7 @@
           <h1>Timeline</h1>
         </div>
         <div class="stats" aria-label="Timeline statistics">
-          <span><strong id="eventCount">0</strong> events</span>
+          <span><strong id="eventCount">0</strong> entries</span>
           <span class="stat-divider"></span>
           <span><strong id="eraCount">0</strong> eras</span>
         </div>
@@ -45,10 +45,12 @@
 
       <section class="controls" aria-label="Timeline controls">
         <div class="filter-row" id="categoryFilters"></div>
-        <label class="personal-toggle" for="showPersonal">
-          <input id="showPersonal" type="checkbox" checked />
-          <span>Personal</span>
-        </label>
+        <div class="type-filters" id="entryTypeFilters" role="group" aria-label="Show entry types">
+          <label class="type-toggle"><input type="checkbox" data-entry-type="person" checked /><span>People</span></label>
+          <label class="type-toggle"><input type="checkbox" data-entry-type="event" checked /><span>Events</span></label>
+          <label class="type-toggle"><input type="checkbox" data-entry-type="building" checked /><span>Buildings</span></label>
+          <label class="type-toggle personal-toggle" for="showPersonal"><input id="showPersonal" type="checkbox" checked /><span>Personal</span></label>
+        </div>
         <div class="search-wrap" id="searchWrap" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
           <input id="searchInput" type="search" placeholder="Search title, place, description, or year" />
@@ -77,16 +79,16 @@
         </section>
         <div id="emptyState" class="empty-state" hidden>
           <div class="empty-mark">◇</div>
-          <h2>No events found</h2>
+          <h2>No entries found</h2>
           <p>Try another filter or add the first moment to your timeline.</p>
-          <button class="primary-button" id="emptyAddButton" type="button">Add an event</button>
+          <button class="primary-button" id="emptyAddButton" type="button">Add an entry</button>
         </div>
       </section>
 
       <footer class="site-footer" aria-label="Timeline footer">
         <p>Commonplace</p>
         <p>Personal + History timeline</p>
-        <p class="build-version">Build <time class="build-version-time" datetime="2026-12-14T22:01:21Z">2026-12-14 22:01 UTC</time></p>
+        <p class="build-version">Build <time class="build-version-time" datetime="2026-12-14T22:21:45Z">2026-12-14 22:21 UTC</time></p>
       </footer>
     </main>
 
@@ -107,23 +109,42 @@
         <input type="hidden" id="eventId" />
         <div class="form-grid">
           <label class="full-field">
+            <span>Entry type</span>
+            <select id="entryType" name="entryType">
+              <option value="event" selected>Event</option>
+              <option value="person">Person</option>
+              <option value="building">Building / structure</option>
+            </select>
+          </label>
+
+          <label class="full-field">
             <span>Title</span>
             <input id="title" name="title" required maxlength="100" placeholder="What happened?" />
           </label>
 
-          <label>
+          <label id="startYearField">
             <span>Year</span>
             <input id="year" name="year" required type="number" placeholder="e.g. 1969" />
           </label>
 
-          <label>
+          <label id="endYearField">
             <span>End year <em>optional</em></span>
             <input id="endYear" name="endYear" type="number" placeholder="e.g. 1975" />
           </label>
 
-          <label>
-            <span>Location <em>optional</em></span>
+          <label id="locationField">
+            <span id="locationLabel">Location <em>optional</em></span>
             <input id="location" name="location" maxlength="100" placeholder="City, country, or place" />
+          </label>
+
+          <label id="birthLocationField" hidden>
+            <span>Birth location <em>optional</em></span>
+            <input id="birthLocation" name="birthLocation" maxlength="100" placeholder="City, country, or place" />
+          </label>
+
+          <label id="placeOfRestField" hidden>
+            <span>Place of rest <em>optional</em></span>
+            <input id="placeOfRest" name="placeOfRest" maxlength="100" placeholder="Burial place, memorial, or location" />
           </label>
 
           <label>
