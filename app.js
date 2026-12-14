@@ -6,10 +6,13 @@ const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
+  decadeRail: document.querySelector('#decadeRail'), decadeFilters: document.querySelector('#decadeFilters'),
   searchInput: document.querySelector('#searchInput'), dialog: document.querySelector('#eventDialog'),
   form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
   deleteButton: document.querySelector('#deleteEventButton')
 };
+
+let activeDecade = null;
 
 function eraLabel(year) {
   if (year >= 2000) return '21st century';
@@ -59,9 +62,32 @@ function renderFilters() {
     </button>`).join('');
 }
 
+function renderDecadeFilters(visible) {
+  const decades = [...new Set(visible
+    .map(event => Number(event.year))
+    .filter(year => Number.isFinite(year))
+    .map(year => Math.floor(year / 10) * 10))]
+    .sort((a, b) => a - b);
+
+  if (!decades.length) {
+    activeDecade = null;
+    elements.decadeRail.hidden = true;
+    elements.decadeFilters.innerHTML = '';
+    return;
+  }
+
+  if (activeDecade === null || !decades.includes(activeDecade)) activeDecade = decades[0];
+  elements.decadeRail.hidden = false;
+  elements.decadeFilters.innerHTML = decades.map(decade => {
+    const label = decade < 0 ? `${Math.abs(decade)}s BCE` : `${decade}s`;
+    return `<button class="decade-button ${decade === activeDecade ? 'active' : ''}" type="button" data-decade="${decade}">${escapeHtml(label)}</button>`;
+  }).join('');
+}
+
 function render() {
   renderFilters();
   const visible = visibleEvents();
+  renderDecadeFilters(visible);
   elements.eventCount.textContent = visible.length;
   elements.eraCount.textContent = new Set(visible.map(event => eraLabel(Number(event.year)))).size;
   elements.emptyState.hidden = visible.length !== 0;
@@ -80,7 +106,7 @@ function render() {
       : '';
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
-    return `${heading}<article class="event-row">
+    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}">
       <div class="event-year">${escapeHtml(year)}</div>
       <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
@@ -92,6 +118,32 @@ function render() {
       </div>
     </article>`;
   }).join('');
+}
+
+function jumpToCenturyFromDecade(decade) {
+  const numericDecade = Number(decade);
+  if (!Number.isFinite(numericDecade)) return;
+
+  const centuryStart = Math.floor(numericDecade / 100) * 100;
+  const rows = [...elements.timeline.querySelectorAll('.event-row[data-year]')];
+  const target = rows.find(row => {
+    const year = Number(row.dataset.year);
+    return Number.isFinite(year) && year >= centuryStart && year < centuryStart + 100;
+  });
+  if (!target) return;
+
+  activeDecade = numericDecade;
+  elements.decadeFilters.querySelectorAll('.decade-button').forEach(button => {
+    button.classList.toggle('active', Number(button.dataset.decade) === activeDecade);
+  });
+
+  const topbarHeight = document.querySelector('.topbar')?.offsetHeight || 0;
+  const y = window.scrollY + target.getBoundingClientRect().top - topbarHeight - 18;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
+function updateHeaderCollapseState() {
+  document.body.classList.toggle('scrolled', window.scrollY > 64);
 }
 
 function openForm(event = null) {
@@ -131,6 +183,12 @@ elements.categoryFilters.addEventListener('click', event => {
   if (!button) return;
   activeTag = button.dataset.tag;
   render();
+});
+
+elements.decadeFilters.addEventListener('click', event => {
+  const button = event.target.closest('[data-decade]');
+  if (!button) return;
+  jumpToCenturyFromDecade(button.dataset.decade);
 });
 
 elements.timeline.addEventListener('click', event => {
@@ -201,6 +259,8 @@ function updateThemeColor() {
 
 updateThemeColor();
 colorPreference.addEventListener?.('change', updateThemeColor);
+window.addEventListener('scroll', updateHeaderCollapseState, { passive: true });
+updateHeaderCollapseState();
 
 async function apiRequest(url, options = {}) {
   if (!timelinePassword) {

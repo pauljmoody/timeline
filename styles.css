@@ -50,6 +50,9 @@ button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   height: 72px;
   display: flex;
   align-items: center;
@@ -58,6 +61,7 @@ button { cursor: pointer; }
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 92%, transparent);
   backdrop-filter: blur(12px);
+  transition: height 220ms ease, padding 220ms ease, background-color 220ms ease;
 }
 
 .brand {
@@ -124,11 +128,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 72px) 80px
 
 .hero {
   min-height: 174px;
+  max-height: 220px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   padding-bottom: 28px;
   border-bottom: 1px solid var(--line);
+  overflow: hidden;
 }
 
 .eyebrow {
@@ -181,6 +187,58 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 }
 .search-wrap svg { width: 17px; color: var(--muted); }
 .search-wrap input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
+
+.decade-rail {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+.decade-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.decade-row::-webkit-scrollbar { display: none; }
+
+.decade-button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.decade-button:hover { color: var(--ink); background: var(--hover); }
+.decade-button.active { color: var(--ink); border-color: var(--line); background: var(--surface); }
+
+body.scrolled .topbar {
+  height: 54px;
+  padding-left: clamp(14px, 4vw, 40px);
+  padding-right: clamp(14px, 4vw, 40px);
+}
+
+body.scrolled .hero {
+  min-height: 0;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+  margin: 0;
+}
+
+.hero,
+.controls,
+.decade-rail {
+  transition: max-height 240ms ease, opacity 180ms ease, padding 220ms ease, border-color 220ms ease;
+}
 
 .timeline-shell { position: relative; }
 .timeline { position: relative; }
@@ -328,6 +386,14 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .filter-row::-webkit-scrollbar { display: none; }
   .filter-button { flex: 0 0 auto; min-height: 34px; padding: 6px 10px; }
   .search-wrap { width: 100%; min-width: 0; height: 38px; }
+  .decade-rail { padding: 8px 0; }
+  .decade-button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+
+  body.scrolled .topbar {
+    height: 48px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 
   .timeline::before { left: 63px; }
   .era-heading { height: 42px; }
