@@ -203,7 +203,8 @@ function render() {
       : '';
     previousEra = era;
     const year = Number(event.year) < 0 ? `${Math.abs(event.year)} BCE` : event.year;
-    const endYear = event.endYear ? `– ${Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear}` : '';
+    const endYear = event.endYear ? (Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear) : '';
+    const rangeLabel = endYear ? `${year} - ${endYear}` : '';
     const location = event.location
       ? `<a data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(event.location)} in Google Maps">⌖ ${escapeHtml(event.location)}</a>`
       : '';
@@ -213,7 +214,7 @@ function render() {
       <div class="event-year">${escapeHtml(year)}</div>
       <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
-          <h2>${escapeHtml(event.title)} ${endYear ? `<small style="color:var(--muted);font-size:.7em">${escapeHtml(endYear)}</small>` : ''}</h2>
+          <h2>${escapeHtml(event.title)} ${rangeLabel ? `<small style="color:var(--muted);font-size:.7em">${escapeHtml(rangeLabel)}</small>` : ''}</h2>
           <div class="event-meta">${location}</div>
           ${description}
         </div>
