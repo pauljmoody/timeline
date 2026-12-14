@@ -654,7 +654,7 @@ let placePickersReady = false;
 let placePickerExcludeId = '';
 
 function placeLabel(place) {
-  return [place.title, place.location].filter(Boolean).join(' — ');
+  return place.title;
 }
 
 function searchPlaces(query, excludeId = '') {
@@ -662,7 +662,7 @@ function searchPlaces(query, excludeId = '') {
   return events
     .filter(item => entryTypeOf(item) === 'place' && item.id !== excludeId)
     .filter(item => {
-      const text = `${item.title} ${item.location || ''}`.toLowerCase();
+      const text = item.title.toLowerCase();
       return terms.every(term => text.includes(term));
     })
     .sort((a, b) => a.title.localeCompare(b.title) || (a.location || '').localeCompare(b.location || ''));
