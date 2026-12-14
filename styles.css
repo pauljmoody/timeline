@@ -188,22 +188,22 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
 .search-wrap svg { width: 17px; color: var(--muted); }
 .search-wrap input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
 
-.decade-rail {
+.century-rail {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 10px 0;
 }
 
-.decade-row {
+.century-row {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.decade-row::-webkit-scrollbar { display: none; }
+.century-row::-webkit-scrollbar { display: none; }
 
-.decade-button {
+.century-button {
   flex: 0 0 auto;
   min-height: 34px;
   border: 1px solid transparent;
@@ -215,8 +215,26 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 76px); line-height: 0.9; letter-spac
   font-weight: 700;
 }
 
-.decade-button:hover { color: var(--ink); background: var(--hover); }
-.decade-button.active { color: var(--ink); border-color: var(--line); background: var(--surface); }
+.century-button:hover { color: var(--ink); background: var(--hover); }
+.century-button.active { color: var(--ink); border-color: var(--line); background: var(--surface); }
+
+.back-to-top {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.back-to-top:hover { filter: brightness(1.08); }
 
 body.scrolled .topbar {
   height: 54px;
@@ -236,7 +254,7 @@ body.scrolled .hero {
 
 .hero,
 .controls,
-.decade-rail {
+.century-rail {
   transition: max-height 240ms ease, opacity 180ms ease, padding 220ms ease, border-color 220ms ease;
 }
 
@@ -409,8 +427,14 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
   .filter-row::-webkit-scrollbar { display: none; }
   .filter-button { flex: 0 0 auto; min-height: 34px; padding: 6px 10px; }
   .search-wrap { width: 100%; min-width: 0; height: 38px; }
-  .decade-rail { padding: 8px 0; }
-  .decade-button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+  .century-rail { padding: 8px 0; }
+  .century-button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+  .back-to-top {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: 42px;
+    height: 42px;
+  }
 
   body.scrolled .topbar {
     height: 48px;

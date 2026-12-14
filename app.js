@@ -6,14 +6,14 @@ const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
-  decadeRail: document.querySelector('#decadeRail'), decadeFilters: document.querySelector('#decadeFilters'),
+  centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
   searchInput: document.querySelector('#searchInput'), dialog: document.querySelector('#eventDialog'),
   form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
   deleteButton: document.querySelector('#deleteEventButton'), tagsInput: document.querySelector('#tags'),
-  tagSuggestions: document.querySelector('#tagSuggestions')
+  tagSuggestions: document.querySelector('#tagSuggestions'), backToTop: document.querySelector('#backToTop')
 };
 
-let activeDecade = null;
+let activeCentury = null;
 let activeTagSuggestionIndex = -1;
 
 function eraLabel(year) {
@@ -78,25 +78,53 @@ function renderFilters() {
     </button>`).join('');
 }
 
-function renderDecadeFilters(visible) {
-  const decades = [...new Set(visible
+function suffix(value) {
+  const mod100 = value % 100;
+  if (mod100 >= 11 && mod100 <= 13) return 'th';
+  const mod10 = value % 10;
+  if (mod10 === 1) return 'st';
+  if (mod10 === 2) return 'nd';
+  if (mod10 === 3) return 'rd';
+  return 'th';
+}
+
+function centuryStartFromYear(year) {
+  if (!Number.isFinite(year) || year === 0) return null;
+  if (year > 0) return Math.floor((year - 1) / 100) * 100 + 1;
+  const century = Math.floor((Math.abs(year) - 1) / 100) + 1;
+  return -century * 100;
+}
+
+function centuryLabelFromStart(start) {
+  if (!Number.isFinite(start)) return '';
+  if (start > 0) {
+    const century = Math.floor((start - 1) / 100) + 1;
+    return `${century}${suffix(century)} century`;
+  }
+  const century = Math.floor(Math.abs(start) / 100);
+  return `${century}${suffix(century)} century BCE`;
+}
+
+function renderCenturyFilters(visible) {
+  const centuries = [...new Set(visible
     .map(event => Number(event.year))
     .filter(year => Number.isFinite(year))
-    .map(year => Math.floor(year / 10) * 10))]
+    .map(year => centuryStartFromYear(year))
+    .filter(year => year !== null))]
     .sort((a, b) => a - b);
 
-  if (!decades.length) {
-    activeDecade = null;
-    elements.decadeRail.hidden = true;
-    elements.decadeFilters.innerHTML = '';
+  if (!centuries.length) {
+    activeCentury = null;
+    elements.centuryRail.hidden = true;
+    elements.centuryFilters.innerHTML = '';
     return;
   }
 
-  if (activeDecade === null || !decades.includes(activeDecade)) activeDecade = decades[0];
-  elements.decadeRail.hidden = false;
-  elements.decadeFilters.innerHTML = decades.map(decade => {
-    const label = decade < 0 ? `${Math.abs(decade)}s BCE` : `${decade}s`;
-    return `<button class="decade-button ${decade === activeDecade ? 'active' : ''}" type="button" data-decade="${decade}">${escapeHtml(label)}</button>`;
+  if (activeCentury === null || !centuries.includes(activeCentury)) activeCentury = centuries[0];
+  elements.centuryRail.hidden = false;
+  elements.centuryFilters.innerHTML = centuries.map(centuryStart => {
+    const label = centuryLabelFromStart(centuryStart);
+    return `<button class="century-button ${centuryStart === activeCentury ? 'active' : ''}" type="button" data-century="${centuryStart}">${escapeHtml(label)}</button>`;
   }).join('');
 }
 
@@ -161,7 +189,7 @@ function renderTagSuggestions() {
 function render() {
   renderFilters();
   const visible = visibleEvents();
-  renderDecadeFilters(visible);
+  renderCenturyFilters(visible);
   elements.eventCount.textContent = visible.length;
   elements.eraCount.textContent = new Set(visible.map(event => eraLabel(Number(event.year)))).size;
   elements.emptyState.hidden = visible.length !== 0;
@@ -194,21 +222,20 @@ function render() {
   }).join('');
 }
 
-function jumpToCenturyFromDecade(decade) {
-  const numericDecade = Number(decade);
-  if (!Number.isFinite(numericDecade)) return;
+function jumpToCentury(centuryStart) {
+  const numericCenturyStart = Number(centuryStart);
+  if (!Number.isFinite(numericCenturyStart)) return;
 
-  const centuryStart = Math.floor(numericDecade / 100) * 100;
   const rows = [...elements.timeline.querySelectorAll('.event-row[data-year]')];
   const target = rows.find(row => {
     const year = Number(row.dataset.year);
-    return Number.isFinite(year) && year >= centuryStart && year < centuryStart + 100;
+    return Number.isFinite(year) && year >= numericCenturyStart && year < numericCenturyStart + 100;
   });
   if (!target) return;
 
-  activeDecade = numericDecade;
-  elements.decadeFilters.querySelectorAll('.decade-button').forEach(button => {
-    button.classList.toggle('active', Number(button.dataset.decade) === activeDecade);
+  activeCentury = numericCenturyStart;
+  elements.centuryFilters.querySelectorAll('.century-button').forEach(button => {
+    button.classList.toggle('active', Number(button.dataset.century) === activeCentury);
   });
 
   const topbarHeight = document.querySelector('.topbar')?.offsetHeight || 0;
@@ -218,6 +245,7 @@ function jumpToCenturyFromDecade(decade) {
 
 function updateHeaderCollapseState() {
   document.body.classList.toggle('scrolled', window.scrollY > 64);
+  elements.backToTop.hidden = window.scrollY < 360;
 }
 
 function openForm(event = null) {
@@ -260,10 +288,14 @@ elements.categoryFilters.addEventListener('click', event => {
   render();
 });
 
-elements.decadeFilters.addEventListener('click', event => {
-  const button = event.target.closest('[data-decade]');
+elements.centuryFilters.addEventListener('click', event => {
+  const button = event.target.closest('[data-century]');
   if (!button) return;
-  jumpToCenturyFromDecade(button.dataset.decade);
+  jumpToCentury(button.dataset.century);
+});
+
+elements.backToTop.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 elements.timeline.addEventListener('click', event => {
