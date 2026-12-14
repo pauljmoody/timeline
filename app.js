@@ -502,10 +502,11 @@ function syncFullscreenControl() {
 
 async function toggleFullscreen() {
   try {
+    const fullscreenTarget = horizontalViewEnabled ? elements.horizontalTimeline : document.documentElement;
     if (document.fullscreenElement) {
       await document.exitFullscreen();
     } else {
-      await document.documentElement.requestFullscreen();
+      await fullscreenTarget.requestFullscreen();
     }
   } catch (error) {
     console.error('Fullscreen is unavailable in this browser context.', error);

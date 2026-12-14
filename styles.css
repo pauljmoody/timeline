@@ -266,6 +266,19 @@ body.scrolled .hero {
 .timeline-shell { position: relative; }
 .timeline { position: relative; }
 .horizontal-timeline { margin-top: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); overflow: hidden; }
+.horizontal-timeline:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+.horizontal-timeline:fullscreen .horizontal-toolbar { flex: 0 0 auto; padding: 12px 24px; }
+.horizontal-timeline:fullscreen .horizontal-viewport { flex: 1 1 auto; max-height: none; height: auto; }
 .horizontal-toolbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .horizontal-toolbar p { margin: 0; font-family: Georgia, serif; font-size: 17px; }
 .horizontal-toolbar p span { color: var(--muted); font-family: inherit; font-size: 13px; }
