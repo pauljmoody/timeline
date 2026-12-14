@@ -50,9 +50,24 @@ function visibleEvents() {
   return sortedEvents().filter(event => {
     const eventTags = (event.tags || []).filter(Boolean).map(tag => String(tag).trim());
     const tagMatches = activeTag === 'All' || eventTags.some(tag => tag.toLowerCase() === activeTag.toLowerCase());
-    const searchable = [event.title, event.location, event.description, event.category, ...(event.tags || [])]
+    const searchable = [
+      event.title,
+      event.location,
+      event.description,
+      event.category,
+      event.year,
+      event.endYear,
+      ...(event.tags || [])
+    ]
       .filter(Boolean).join(' ').toLowerCase();
     return tagMatches && (!query || searchable.includes(query));
+  });
+}
+
+function eventsForActiveTag() {
+  return sortedEvents().filter(event => {
+    if (activeTag === 'All') return true;
+    return (event.tags || []).some(tag => String(tag || '').trim().toLowerCase() === activeTag.toLowerCase());
   });
 }
 
@@ -211,7 +226,7 @@ function render() {
       : '';
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
-    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}">
+    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}" data-event-id="${escapeHtml(event.id)}">
       <div class="event-year">${escapeHtml(year)}</div>
       <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
@@ -223,6 +238,45 @@ function render() {
       </div>
     </article>`;
   }).join('');
+}
+
+function jumpToClosestYear(targetYear) {
+  const numericTarget = Number(targetYear);
+  if (!Number.isFinite(numericTarget)) return;
+
+  const candidates = eventsForActiveTag();
+  if (!candidates.length) return;
+
+  const closest = candidates.reduce((best, event) => {
+    if (!best) return event;
+    const diff = Math.abs(Number(event.year) - numericTarget);
+    const bestDiff = Math.abs(Number(best.year) - numericTarget);
+    if (diff < bestDiff) return event;
+    if (diff > bestDiff) return best;
+    return Number(event.year) < Number(best.year) ? event : best;
+  }, null);
+
+  if (!closest) return;
+
+  if (elements.searchInput.value.trim()) {
+    elements.searchInput.value = '';
+    render();
+  }
+
+  requestAnimationFrame(() => {
+    const rows = [...elements.timeline.querySelectorAll('.event-row[data-event-id]')];
+    const target = rows.find(row => row.dataset.eventId === closest.id);
+    if (!target) return;
+
+    const topbarHeight = document.querySelector('.topbar')?.offsetHeight || 0;
+    const y = window.scrollY + target.getBoundingClientRect().top - topbarHeight - 18;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+
+    target.classList.remove('year-match');
+    void target.offsetWidth;
+    target.classList.add('year-match');
+    setTimeout(() => target.classList.remove('year-match'), 1200);
+  });
 }
 
 function jumpToCentury(centuryStart) {
@@ -303,6 +357,14 @@ document.querySelector('#searchToggle').addEventListener('click', () => {
 });
 
 elements.searchInput.addEventListener('input', render);
+
+elements.searchInput.addEventListener('keydown', event => {
+  if (event.key !== 'Enter') return;
+  const raw = elements.searchInput.value.trim();
+  if (!/^-?\d+$/.test(raw)) return;
+  event.preventDefault();
+  jumpToClosestYear(Number(raw));
+});
 
 elements.categoryFilters.addEventListener('click', event => {
   const button = event.target.closest('[data-tag]');
