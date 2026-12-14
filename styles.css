@@ -346,6 +346,28 @@ body.scrolled .hero {
 .empty-state h2 { margin: 10px 0 6px; }
 .empty-state p { margin: 0 0 20px; color: var(--muted); }
 
+.site-footer {
+  margin-top: 40px;
+  min-height: 180px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 16px calc(36px + env(safe-area-inset-bottom));
+  color: var(--muted);
+  background:
+    linear-gradient(to bottom, transparent, color-mix(in srgb, var(--surface) 72%, transparent));
+}
+
+.site-footer p { margin: 0; }
+.site-footer p:first-child {
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  letter-spacing: .02em;
+}
+
 [hidden] { display: none !important; }
 
 dialog {
@@ -505,6 +527,12 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
     gap: 6px;
     flex: 0 0 auto;
     background: var(--surface);
+  }
+
+  .site-footer {
+    min-height: 210px;
+    margin-top: 24px;
+    padding-top: 20px;
   }
 }
 
