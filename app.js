@@ -16,6 +16,7 @@ const elements = {
 let activeCentury = null;
 let activeTagSuggestionIndex = -1;
 let isHeaderCollapsed = false;
+let collapseSupported = false;
 
 function eraLabel(year) {
   if (!Number.isFinite(year) || year === 0) return 'Unknown era';
@@ -246,11 +247,9 @@ function jumpToCentury(centuryStart) {
 }
 
 function updateHeaderCollapseState() {
-  const maxScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-  const collapseEnabled = maxScrollable > 140;
-  const y = window.scrollY;
+  const y = Math.max(0, window.scrollY || 0);
 
-  if (!collapseEnabled) {
+  if (!collapseSupported) {
     isHeaderCollapsed = false;
   } else if (!isHeaderCollapsed && y > 96) {
     isHeaderCollapsed = true;
@@ -260,6 +259,16 @@ function updateHeaderCollapseState() {
 
   document.body.classList.toggle('scrolled', isHeaderCollapsed);
   elements.backToTop.hidden = window.scrollY < 360;
+}
+
+function recalculateCollapseSupport() {
+  const wasCollapsed = document.body.classList.contains('scrolled');
+  if (wasCollapsed) document.body.classList.remove('scrolled');
+
+  const maxScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  collapseSupported = maxScrollable > 140;
+
+  if (wasCollapsed && isHeaderCollapsed) document.body.classList.add('scrolled');
 }
 
 function openForm(event = null) {
@@ -426,6 +435,10 @@ function updateThemeColor() {
 updateThemeColor();
 colorPreference.addEventListener?.('change', updateThemeColor);
 window.addEventListener('scroll', updateHeaderCollapseState, { passive: true });
+window.addEventListener('resize', () => {
+  recalculateCollapseSupport();
+  updateHeaderCollapseState();
+}, { passive: true });
 updateHeaderCollapseState();
 
 async function apiRequest(url, options = {}) {
@@ -473,7 +486,11 @@ async function loadRemoteEvents() {
     console.error(error);
   }
   render();
+  recalculateCollapseSupport();
+  updateHeaderCollapseState();
 }
 
 render();
+recalculateCollapseSupport();
+updateHeaderCollapseState();
 loadRemoteEvents();
