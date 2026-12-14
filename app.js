@@ -28,9 +28,10 @@ let horizontalViewEnabled = false;
 let timelineScale = 12;
 let visibleEntryTypes = (() => {
   try {
-    return { person: true, event: true, building: true, ...JSON.parse(localStorage.getItem('commonplace-visible-entry-types') || '{}') };
+    const saved = JSON.parse(localStorage.getItem('commonplace-visible-entry-types') || '{}');
+    return { person: true, event: true, ...saved, place: saved.place ?? saved.building ?? true };
   } catch (_) {
-    return { person: true, event: true, building: true };
+    return { person: true, event: true, place: true };
   }
 })();
 let showPersonalEntries = localStorage.getItem('commonplace-show-personal') !== 'false';
@@ -67,11 +68,21 @@ function sortedEvents() {
 }
 
 function entryTypeOf(event) {
-  return ['person', 'event', 'building'].includes(event.entryType) ? event.entryType : 'event';
+  if (event.entryType === 'building') return 'place';
+  return ['person', 'event', 'place'].includes(event.entryType) ? event.entryType : 'event';
 }
 
 function entryTypeLabel(type) {
-  return ({ person: 'Person', event: 'Event', building: 'Building' })[type] || 'Event';
+  return ({ person: 'Person', event: 'Event', place: 'Place' })[type] || 'Event';
+}
+
+function linkedPlace(id) {
+  return id ? events.find(item => item.id === id && entryTypeOf(item) === 'place') : null;
+}
+
+function placeText(id) {
+  const place = linkedPlace(id);
+  return place ? [place.title, place.location].filter(Boolean).join(', ') : '';
 }
 
 function entryTypeVisible(event) {
@@ -93,6 +104,9 @@ function visibleEvents() {
       event.location,
       event.birthLocation,
       event.placeOfRest,
+      placeText(event.placeId),
+      placeText(event.birthPlaceId),
+      placeText(event.restPlaceId),
       event.description,
       event.category,
       entryTypeOf(event),
@@ -274,9 +288,12 @@ function render() {
     const rangeLabel = type === 'person'
       ? `${year} – ${endYear || 'present'}`
       : endYear ? `${year} – ${endYear}` : '';
+    const birth = placeText(event.birthPlaceId);
+    const rest = placeText(event.restPlaceId);
+    const eventPlace = placeText(event.placeId);
     const locations = type === 'person'
-      ? [event.birthLocation && mapLink(event.birthLocation, `Born · ${event.birthLocation}`), event.placeOfRest && mapLink(event.placeOfRest, `Resting place · ${event.placeOfRest}`)].filter(Boolean)
-      : [event.location && mapLink(event.location, `⌖ ${event.location}`)].filter(Boolean);
+      ? [birth && mapLink(birth, `Born · ${birth}`), event.birthLocation && mapLink(event.birthLocation, `Birth location · ${event.birthLocation}`), rest && mapLink(rest, `Resting place · ${rest}`), event.placeOfRest && mapLink(event.placeOfRest, `Rest location · ${event.placeOfRest}`)].filter(Boolean)
+      : [eventPlace && mapLink(eventPlace, `⌖ ${eventPlace}`), event.location && mapLink(event.location, `⌖ ${event.location}`)].filter(Boolean);
     const location = locations.join('');
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
@@ -588,15 +605,32 @@ function syncEntryTypeFields() {
   const type = document.querySelector('#entryType').value;
   const startLabel = document.querySelector('#startYearField span');
   const endLabel = document.querySelector('#endYearField span');
-  startLabel.textContent = type === 'person' ? 'Birth year' : type === 'building' ? 'Built / opened year' : 'Start year';
+  startLabel.textContent = type === 'person' ? 'Birth year' : type === 'place' ? 'Built / opened / established year' : 'Start year';
   endLabel.innerHTML = type === 'person' ? 'End year <em>optional · blank means present</em>' : 'End year <em>optional</em>';
-  document.querySelector('#endYearField').hidden = type === 'building';
+  document.querySelector('#endYearField').hidden = type === 'place';
   document.querySelector('#locationField').hidden = type === 'person';
-  document.querySelector('#location').required = type === 'building';
-  document.querySelector('#locationLabel').innerHTML = type === 'building' ? 'Location' : 'Location <em>optional</em>';
+  document.querySelector('#location').required = false;
+  document.querySelector('#locationLabel').innerHTML = 'Location <em>optional</em>';
+  document.querySelector('#eventPlaceField').hidden = type !== 'event';
   document.querySelector('#birthLocationField').hidden = type !== 'person';
   document.querySelector('#placeOfRestField').hidden = type !== 'person';
-  document.querySelector('#title').placeholder = type === 'person' ? 'Person’s name' : type === 'building' ? 'Building or structure name' : 'What happened?';
+  document.querySelector('#birthPlaceField').hidden = type !== 'person';
+  document.querySelector('#restPlaceField').hidden = type !== 'person';
+  document.querySelector('#title').placeholder = type === 'person' ? 'Person’s name' : type === 'place' ? 'Place name' : 'What happened?';
+  const label = entryTypeLabel(type).toLowerCase();
+  elements.dialogTitle.textContent = `${document.querySelector('#eventId').value ? 'Edit' : 'New'} ${label}`;
+  elements.form.querySelector('[type="submit"]').textContent = `Save ${label}`;
+}
+
+function populatePlaceSelectors(event) {
+  const places = events.filter(item => entryTypeOf(item) === 'place' && item.id !== event?.id)
+    .sort((a, b) => a.title.localeCompare(b.title) || (a.location || '').localeCompare(b.location || ''));
+  const options = places.map(place => `<option value="${escapeHtml(place.id)}">${escapeHtml([place.title, place.location].filter(Boolean).join(' — '))}</option>`).join('');
+  for (const [selector, value] of [['#eventPlace', event?.placeId], ['#birthPlace', event?.birthPlaceId], ['#restPlace', event?.restPlaceId]]) {
+    const select = document.querySelector(selector);
+    select.innerHTML = `<option value="">No linked place</option>${options}`;
+    select.value = value || '';
+  }
 }
 
 function openForm(event = null) {
@@ -613,10 +647,8 @@ function openForm(event = null) {
   document.querySelector('#category').value = event?.category || 'History';
   document.querySelector('#description').value = event?.description || '';
   document.querySelector('#tags').value = (event?.tags || []).join(', ');
+  populatePlaceSelectors(event);
   syncEntryTypeFields();
-  const typeLabel = entryTypeLabel(document.querySelector('#entryType').value);
-  elements.dialogTitle.textContent = event ? `Edit ${typeLabel.toLowerCase()}` : `New ${typeLabel.toLowerCase()}`;
-  elements.form.querySelector('[type="submit"]').textContent = `Save ${typeLabel.toLowerCase()}`;
   elements.deleteButton.hidden = !event;
   elements.dialog.showModal();
   if (!window.matchMedia('(max-width: 700px)').matches) {
@@ -765,15 +797,19 @@ elements.form.addEventListener('submit', async event => {
   event.preventDefault();
   const id = document.querySelector('#eventId').value;
   const tags = document.querySelector('#tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
+  const type = document.querySelector('#entryType').value;
   const entry = {
     id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
     title: document.querySelector('#title').value.trim(),
-    entryType: document.querySelector('#entryType').value,
+    entryType: type,
     year: Number(document.querySelector('#year').value),
     endYear: document.querySelector('#endYear').value ? Number(document.querySelector('#endYear').value) : null,
     location: document.querySelector('#location').value.trim(),
     birthLocation: document.querySelector('#birthLocation').value.trim(),
     placeOfRest: document.querySelector('#placeOfRest').value.trim(),
+    placeId: type === 'event' ? document.querySelector('#eventPlace').value || null : null,
+    birthPlaceId: type === 'person' ? document.querySelector('#birthPlace').value || null : null,
+    restPlaceId: type === 'person' ? document.querySelector('#restPlace').value || null : null,
     category: document.querySelector('#category').value,
     description: document.querySelector('#description').value.trim(),
     tags
@@ -837,6 +873,7 @@ async function apiRequest(url, options = {}) {
     headers: {
       ...(options.headers || {}),
       'x-timeline-password': timelinePassword,
+      'x-timeline-model': 'places-v1',
       'content-type': 'application/json'
     }
   });

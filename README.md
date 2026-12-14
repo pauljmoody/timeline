@@ -58,6 +58,8 @@ GitHub Pages is no longer the recommended host because this app uses Cloudflare 
 
 ## Timeline entry types
 
-Entries can be people, events, or buildings/structures. People have a birth year, optional end year (blank means present), birth location, and place of rest. Events have a start year, optional end year, and optional location. Buildings/structures have a built/opened year and location. Tags are shared across all entry types, and each type has an independent visibility toggle.
+Entries can be people, events, or places. People have a birth year, optional end year (blank means present), birth location, and place of rest. Events have a start year, optional end year, and optional location. Places have a built/opened/established year and optional location. Tags are shared across all entry types, and each type has an independent visibility toggle.
 
-Dates use year precision, consistent with the existing timeline and D1 schema. Existing rows remain events when migration `0002_add_entry_types.sql` is applied.
+Create a place entry first to select it as a person's birth or resting place, or as the specific place for an event. Location text can still be entered separately, including for existing entries. Linked place names and addresses update when the place changes; to delete a place or change its type, first remove its links from other entries. Place selection is independent of timeline visibility filters.
+
+Dates use year precision, consistent with the existing timeline and D1 schema. Existing buildings are shown as places after migration `0003_place_references.sql`; existing location text is retained.
