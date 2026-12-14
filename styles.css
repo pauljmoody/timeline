@@ -411,6 +411,7 @@ body.horizontal-view .desktop-view-toggle { color: var(--accent); background: va
   font-size: 20px;
   letter-spacing: .02em;
 }
+.site-footer .build-version { margin-top: 6px; font-size: 10px; letter-spacing: .04em; }
 
 [hidden] { display: none !important; }
 
