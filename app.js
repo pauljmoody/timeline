@@ -495,6 +495,7 @@ function setHorizontalView(enabled) {
   document.body.classList.toggle('horizontal-view', horizontalViewEnabled);
   elements.horizontalTimeline.hidden = !horizontalViewEnabled;
   elements.fullscreenToggle.hidden = !horizontalViewEnabled;
+  if (horizontalViewEnabled) renderHorizontalTimeline(visibleEvents());
   elements.horizontalViewToggle.setAttribute('aria-pressed', String(horizontalViewEnabled));
   elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show standard timeline' : 'Show Gantt view');
   elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Standard timeline' : 'Gantt view';
@@ -630,6 +631,8 @@ elements.horizontalCanvas.addEventListener('click', event => {
 elements.horizontalViewToggle.addEventListener('click', () => {
   setHorizontalView(!horizontalViewEnabled);
 });
+
+setHorizontalView(false);
 
 elements.fullscreenToggle.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', syncFullscreenControl);
