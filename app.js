@@ -289,7 +289,7 @@ function renderHorizontalTimeline(visible) {
     return;
   }
 
-  const minYear = Math.floor(Math.min(...years) / 100) * 100;
+  const minYear = Math.min(...years);
   const maxYear = Math.max(minYear + 100, Math.ceil(Math.max(...years) / 100) * 100);
   const totalYears = Math.max(100, maxYear - minYear);
   const rulerWidth = totalYears * timelineScale;
@@ -453,8 +453,8 @@ function setHorizontalView(enabled) {
   document.body.classList.toggle('horizontal-view', horizontalViewEnabled);
   elements.horizontalTimeline.hidden = !horizontalViewEnabled;
   elements.horizontalViewToggle.setAttribute('aria-pressed', String(horizontalViewEnabled));
-  elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show vertical timeline' : 'Show horizontal timeline');
-  elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Vertical timeline' : 'Horizontal timeline';
+  elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show standard timeline' : 'Show Gantt view');
+  elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Standard timeline' : 'Gantt view';
 }
 
 function changeTimelineScale(nextScale) {
