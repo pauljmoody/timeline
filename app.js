@@ -7,7 +7,7 @@ const elements = {
   eventCount: document.querySelector('#eventCount'), eraCount: document.querySelector('#eraCount'),
   categoryFilters: document.querySelector('#categoryFilters'), searchWrap: document.querySelector('#searchWrap'),
   entryTypeFilters: document.querySelector('#entryTypeFilters'),
-  showPersonal: document.querySelector('#showPersonal'),
+  showPersonal: document.querySelector('#showPersonal'), showHistory: document.querySelector('#showHistory'),
   centuryRail: document.querySelector('#centuryRail'), centuryFilters: document.querySelector('#centuryFilters'),
   horizontalViewToggle: document.querySelector('#horizontalViewToggle'), horizontalTimeline: document.querySelector('#horizontalTimeline'),
   fullscreenToggle: document.querySelector('#fullscreenToggle'),
@@ -35,6 +35,7 @@ let visibleEntryTypes = (() => {
   }
 })();
 let showPersonalEntries = localStorage.getItem('commonplace-show-personal') !== 'false';
+let showHistoryEntries = localStorage.getItem('commonplace-show-history') !== 'false';
 const BASE_TIMELINE_SCALE = 12;
 const MIN_TIMELINE_SCALE = 2;
 const MAX_TIMELINE_SCALE = 80;
@@ -98,7 +99,9 @@ function entryTypeVisible(event) {
 }
 
 function entryVisible(event) {
-  return entryTypeVisible(event) && (showPersonalEntries || event.category !== 'Personal');
+  return entryTypeVisible(event)
+    && (showPersonalEntries || event.category !== 'Personal')
+    && (showHistoryEntries || event.category !== 'History');
 }
 
 function visibleEvents() {
@@ -708,6 +711,12 @@ elements.showPersonal.checked = showPersonalEntries;
 elements.showPersonal.addEventListener('change', () => {
   showPersonalEntries = elements.showPersonal.checked;
   localStorage.setItem('commonplace-show-personal', String(showPersonalEntries));
+  render();
+});
+elements.showHistory.checked = showHistoryEntries;
+elements.showHistory.addEventListener('change', () => {
+  showHistoryEntries = elements.showHistory.checked;
+  localStorage.setItem('commonplace-show-history', String(showHistoryEntries));
   render();
 });
 

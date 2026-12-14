@@ -58,7 +58,7 @@ GitHub Pages is no longer the recommended host because this app uses Cloudflare 
 
 ## Timeline entry types
 
-Entries can be people, events, or places. People have a birth year, optional end year (blank means present), birth location, and place of rest. Events have a start year, optional end year, and optional location. Places have an optional built/opened/established year and optional location; undated places appear separately without a position on the Gantt axis. Tags are shared across all entry types, and each type has an independent visibility toggle.
+Entries can be people, events, or places. People have a birth year, optional end year (blank means present), birth location, and place of rest. Events have a start year, optional end year, and optional location. Places have an optional built/opened/established year and optional location; undated places appear separately without a position on the Gantt axis. Tags are shared across all entry types, and each type has an independent visibility toggle. History and Personal categories also have separate visibility toggles, remembered on each device.
 
 Create a place entry first to select it as a person's birth or resting place, or as the specific place for an event. Location text can still be entered separately, including for existing entries. Linked place names and addresses update when the place changes; to delete a place or change its type, first remove its links from other entries. Place selection is independent of timeline visibility filters.
 
