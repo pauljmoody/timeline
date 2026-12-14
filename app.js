@@ -268,15 +268,26 @@ function jumpToClosestYear(targetYear) {
     const target = rows.find(row => row.dataset.eventId === closest.id);
     if (!target) return;
 
-    const topbarHeight = document.querySelector('.topbar')?.offsetHeight || 0;
-    const y = window.scrollY + target.getBoundingClientRect().top - topbarHeight - 18;
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    scrollToTimelineRow(target);
 
     target.classList.remove('year-match');
     void target.offsetWidth;
     target.classList.add('year-match');
     setTimeout(() => target.classList.remove('year-match'), 1200);
   });
+}
+
+function scrollToTimelineRow(target) {
+  const topbar = document.querySelector('.topbar');
+  const baseOffset = (topbar?.getBoundingClientRect().height || 0) + 14;
+  const y = window.scrollY + target.getBoundingClientRect().top - baseOffset;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+
+  window.setTimeout(() => {
+    const liveOffset = (topbar?.getBoundingClientRect().height || 0) + 14;
+    const delta = target.getBoundingClientRect().top - liveOffset;
+    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, behavior: 'auto' });
+  }, 320);
 }
 
 function jumpToCentury(centuryStart) {
@@ -295,9 +306,7 @@ function jumpToCentury(centuryStart) {
     button.classList.toggle('active', Number(button.dataset.century) === activeCentury);
   });
 
-  const topbarHeight = document.querySelector('.topbar')?.offsetHeight || 0;
-  const y = window.scrollY + target.getBoundingClientRect().top - topbarHeight - 18;
-  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  scrollToTimelineRow(target);
 }
 
 function updateHeaderCollapseState() {
