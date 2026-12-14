@@ -15,6 +15,7 @@ const elements = {
 
 let activeCentury = null;
 let activeTagSuggestionIndex = -1;
+let isHeaderCollapsed = false;
 
 function eraLabel(year) {
   if (!Number.isFinite(year) || year === 0) return 'Unknown era';
@@ -244,7 +245,19 @@ function jumpToCentury(centuryStart) {
 }
 
 function updateHeaderCollapseState() {
-  document.body.classList.toggle('scrolled', window.scrollY > 64);
+  const maxScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const collapseEnabled = maxScrollable > 140;
+  const y = window.scrollY;
+
+  if (!collapseEnabled) {
+    isHeaderCollapsed = false;
+  } else if (!isHeaderCollapsed && y > 96) {
+    isHeaderCollapsed = true;
+  } else if (isHeaderCollapsed && y < 44) {
+    isHeaderCollapsed = false;
+  }
+
+  document.body.classList.toggle('scrolled', isHeaderCollapsed);
   elements.backToTop.hidden = window.scrollY < 360;
 }
 
