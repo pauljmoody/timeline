@@ -494,6 +494,7 @@ function setHorizontalView(enabled) {
   horizontalViewEnabled = enabled && window.matchMedia('(min-width: 701px)').matches;
   document.body.classList.toggle('horizontal-view', horizontalViewEnabled);
   elements.horizontalTimeline.hidden = !horizontalViewEnabled;
+  elements.fullscreenToggle.hidden = !horizontalViewEnabled;
   elements.horizontalViewToggle.setAttribute('aria-pressed', String(horizontalViewEnabled));
   elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show standard timeline' : 'Show Gantt view');
   elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Standard timeline' : 'Gantt view';
