@@ -279,6 +279,7 @@ function renderHorizontalTimeline(visible) {
     return;
   }
 
+  const startYears = visible.map(event => Number(event.year)).filter(Number.isFinite);
   const years = visible.flatMap(event => {
     const year = Number(event.year);
     const endYear = Number(event.endYear);
@@ -289,7 +290,8 @@ function renderHorizontalTimeline(visible) {
     return;
   }
 
-  const minYear = Math.min(...years);
+  // The axis begins at the first event's start year, not at year zero or a century boundary.
+  const minYear = Math.min(...startYears);
   const maxYear = Math.max(minYear + 100, Math.ceil(Math.max(...years) / 100) * 100);
   const totalYears = Math.max(100, maxYear - minYear);
   const rulerWidth = totalYears * timelineScale;
@@ -301,7 +303,7 @@ function renderHorizontalTimeline(visible) {
   const yearTicks = [];
   const firstYearTick = Math.ceil(minYear / yearStep) * yearStep;
   for (let year = firstYearTick; year <= maxYear; year += yearStep) {
-    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const x = (year - minYear) * timelineScale;
     const isDecade = year % 10 === 0;
     yearTicks.push(`<div class="time-tick ${isDecade ? 'decade' : 'year'}" style="left:${x}px" aria-hidden="true">${isDecade && yearStep <= decadeStep && timelineScale >= 6 ? `<span>${escapeHtml(formatTimelineYear(year))}</span>` : ''}</div>`);
   }
@@ -309,7 +311,7 @@ function renderHorizontalTimeline(visible) {
   const centuryTicks = [];
   const firstCenturyTick = Math.ceil(minYear / centuryStep) * centuryStep;
   for (let year = firstCenturyTick; year <= maxYear; year += centuryStep) {
-    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const x = (year - minYear) * timelineScale;
     centuryTicks.push(`<div class="time-tick century" style="left:${x}px" aria-hidden="true"><span>${escapeHtml(formatCenturyTick(year))}</span></div>`);
   }
 
@@ -317,14 +319,14 @@ function renderHorizontalTimeline(visible) {
   const firstDecade = Math.ceil(minYear / decadeStep) * decadeStep;
   for (let year = firstDecade; year <= maxYear; year += decadeStep) {
     if (year % centuryStep === 0) continue;
-    const x = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const x = (year - minYear) * timelineScale;
     decadeTicks.push(`<div class="ruler-decade-tick" style="left:${x}px" aria-hidden="true"></div>`);
   }
 
   const rows = visible.map(event => {
     const year = Number(event.year);
     const endYear = event.endYear == null ? null : Number(event.endYear);
-    const left = HORIZONTAL_LABEL_WIDTH + (year - minYear) * timelineScale;
+    const left = (year - minYear) * timelineScale;
     const label = formatTimelineYear(year);
     const title = escapeHtml(event.title);
     const dateLabel = endYear !== null && Number.isFinite(endYear)
@@ -451,14 +453,10 @@ function jumpToGanttCentury(centuryStart) {
     button.classList.toggle('active', Number(button.dataset.century) === activeCentury);
   });
 
-  const minYear = Math.min(...visible.flatMap(event => {
-    const start = Number(event.year);
-    const end = event.endYear == null ? start : Number(event.endYear);
-    return [start, end].filter(Number.isFinite);
-  }));
-  const targetLeft = HORIZONTAL_LABEL_WIDTH + (centuryStart - minYear) * timelineScale;
+  const minYear = Math.min(...visible.map(event => Number(event.year)).filter(Number.isFinite));
+  const targetLeft = (centuryStart - minYear) * timelineScale;
   const maxScroll = Math.max(0, elements.horizontalViewport.scrollWidth - elements.horizontalViewport.clientWidth);
-  const targetScroll = Math.max(0, Math.min(maxScroll, targetLeft - HORIZONTAL_LABEL_WIDTH));
+  const targetScroll = Math.max(0, Math.min(maxScroll, targetLeft));
   elements.horizontalViewport.scrollTo({ left: targetScroll, behavior: 'smooth' });
 
   const eventRow = [...elements.horizontalCanvas.querySelectorAll('.horizontal-event-row')]
