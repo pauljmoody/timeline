@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+node "$(git rev-parse --show-toplevel)/scripts/update-footer-timestamp.js"
+git add index.html

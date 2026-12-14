@@ -40,4 +40,14 @@ npx wrangler d1 execute commonplace-timeline --remote --command "SELECT * FROM e
 npx wrangler pages deploy . --project-name commonplace-timeline --branch main
 ```
 
+## Footer build timestamp
+
+The footer timestamp is refreshed automatically before every commit by the repository's pre-commit hook. Enable it once after cloning:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Commits pushed to Cloudflare then include their UTC commit-build timestamp in the footer.
+
 GitHub Pages is no longer the recommended host because this app uses Cloudflare Pages Functions and D1.
