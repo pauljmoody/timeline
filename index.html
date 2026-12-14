@@ -89,7 +89,7 @@
       <footer class="site-footer" aria-label="Timeline footer">
         <p>Commonplace</p>
         <p>Personal + History timeline</p>
-        <p class="build-version">Build <time class="build-version-time" datetime="2026-12-14T23:30:16Z">2026-12-14 23:30 UTC</time></p>
+        <p class="build-version">Build <time class="build-version-time" datetime="2026-12-14T23:35:23Z">2026-12-14 23:35 UTC</time></p>
       </footer>
     </main>
 
@@ -133,10 +133,13 @@
             <input id="endYear" name="endYear" type="number" placeholder="e.g. 1975" />
           </label>
 
-          <label id="locationField">
+          <div class="visit-field" id="locationField">
+          <label>
             <span id="locationLabel">Location <em>optional</em></span>
             <input id="location" name="location" maxlength="100" placeholder="City, country, or place" />
           </label>
+          <label class="visit-check"><input type="checkbox" id="visited_location" data-visit="location" /> <span>Visited</span></label>
+        </div>
 
           <div class="place-picker" id="eventPlaceField">
             <label for="eventPlaceSearch"><span>Specific place <em>optional</em></span></label>
@@ -146,12 +149,16 @@
             </div>
             <input type="hidden" id="eventPlace" name="eventPlace" />
             <ul class="place-results" id="eventPlaceList" role="listbox" hidden></ul>
+            <label class="visit-check"><input type="checkbox" id="visited_placeId" data-visit="placeId" /> <span>Visited</span></label>
           </div>
 
-          <label id="birthLocationField" hidden>
+          <div class="visit-field" id="birthLocationField" hidden>
+          <label>
             <span>Birth location <em>optional</em></span>
             <input id="birthLocation" name="birthLocation" maxlength="100" placeholder="City, country, or place" />
           </label>
+          <label class="visit-check"><input type="checkbox" id="visited_birthLocation" data-visit="birthLocation" /> <span>Visited</span></label>
+        </div>
 
           <div class="place-picker" id="birthPlaceField" hidden>
             <label for="birthPlaceSearch"><span>Birth place <em>optional</em></span></label>
@@ -161,12 +168,16 @@
             </div>
             <input type="hidden" id="birthPlace" name="birthPlace" />
             <ul class="place-results" id="birthPlaceList" role="listbox" hidden></ul>
+            <label class="visit-check"><input type="checkbox" id="visited_birthPlaceId" data-visit="birthPlaceId" /> <span>Visited</span></label>
           </div>
 
-          <label id="placeOfRestField" hidden>
+          <div class="visit-field" id="placeOfRestField" hidden>
+          <label>
             <span>Place of rest <em>optional</em></span>
             <input id="placeOfRest" name="placeOfRest" maxlength="100" placeholder="Burial place, memorial, or location" />
           </label>
+          <label class="visit-check"><input type="checkbox" id="visited_placeOfRest" data-visit="placeOfRest" /> <span>Visited</span></label>
+        </div>
 
           <div class="place-picker" id="restPlaceField" hidden>
             <label for="restPlaceSearch"><span>Specific resting place <em>optional</em></span></label>
@@ -176,6 +187,7 @@
             </div>
             <input type="hidden" id="restPlace" name="restPlace" />
             <ul class="place-results" id="restPlaceList" role="listbox" hidden></ul>
+            <label class="visit-check"><input type="checkbox" id="visited_restPlaceId" data-visit="restPlaceId" /> <span>Visited</span></label>
           </div>
 
           <label>

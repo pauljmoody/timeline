@@ -663,3 +663,8 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .place-results li[aria-selected="true"], .place-results li[role="option"]:hover { background: rgba(128, 128, 128, 0.25); }
 .place-results .place-empty { cursor: default; opacity: 0.7; }
 .place-picker[hidden] { display: none; }
+
+.visit-field { display: grid; gap: 6px; }
+.form-grid .visit-check { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 12px; min-height: 24px; }
+.form-grid .visit-check input { width: 18px; min-height: 18px; height: 18px; padding: 0; margin: 0; }
+@media (max-width: 700px) { .form-grid .visit-check input { width: 22px; height: 22px; min-height: 22px; } }

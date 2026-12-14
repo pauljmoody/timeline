@@ -13,6 +13,8 @@ function json(value, status = 200) {
 function normalizeEvent(row, supportsPlaces = true) {
   let tags = [];
   try { tags = JSON.parse(row.tags || '[]'); } catch (_) {}
+  let visitedFields = [];
+  try { visitedFields = JSON.parse(row.visited_fields || '[]'); } catch (_) {}
   return {
     id: row.id,
     title: row.title,
@@ -27,9 +29,16 @@ function normalizeEvent(row, supportsPlaces = true) {
     restPlaceId: row.rest_place_id ?? null,
     category: row.category,
     description: row.description,
-    tags
+    tags,
+    visitedFields
   };
 }
+
+const VISIT_KEYS = {
+  person: ['birthLocation', 'placeOfRest', 'birthPlaceId', 'restPlaceId'],
+  event: ['location', 'placeId'],
+  place: ['location']
+};
 
 function validateEvent(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
@@ -46,6 +55,9 @@ function validateEvent(body) {
     if (value != null && typeof value !== 'string') return null;
     if (value && value.trim() && entryType !== type) return null;
   }
+  const visitedFields = Array.isArray(body.visitedFields)
+    ? [...new Set(body.visitedFields.filter(key => VISIT_KEYS[entryType].includes(key)))]
+    : [];
   return {
     id: typeof body.id === 'string' && body.id ? body.id : crypto.randomUUID(),
     title,
@@ -60,7 +72,8 @@ function validateEvent(body) {
     restPlaceId: typeof body.restPlaceId === 'string' ? body.restPlaceId.trim() || null : null,
     category: typeof body.category === 'string' && body.category ? body.category : 'History',
     description: typeof body.description === 'string' ? body.description.trim() : '',
-    tags: Array.isArray(body.tags) ? body.tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean) : []
+    tags: Array.isArray(body.tags) ? body.tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean) : [],
+    visitedFields
   };
 }
 
@@ -86,7 +99,7 @@ export async function onRequest(context) {
 
   if (request.method === 'GET') {
     const result = await env.COMMONPLACE_DB.prepare(
-      'SELECT id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags FROM events ORDER BY year ASC'
+      'SELECT id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags, visited_fields FROM events ORDER BY year ASC'
     ).all();
     return json((result.results || []).map(row => normalizeEvent(row, supportsPlaces)));
   }
@@ -99,8 +112,8 @@ export async function onRequest(context) {
 
     try {
       const saved = await env.COMMONPLACE_DB.prepare(`
-      INSERT INTO events (id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      INSERT INTO events (id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags, visited_fields, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         year = excluded.year,
@@ -115,10 +128,11 @@ export async function onRequest(context) {
         category = excluded.category,
         description = excluded.description,
         tags = excluded.tags,
+        visited_fields = CASE WHEN ? = 0 THEN events.visited_fields ELSE excluded.visited_fields END,
         updated_at = CURRENT_TIMESTAMP
-      RETURNING id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags
-    `).bind(event.id, event.title, event.year, event.endYear, event.location, event.entryType, event.birthLocation, event.placeOfRest, event.placeId, event.birthPlaceId, event.restPlaceId, event.category, event.description, JSON.stringify(event.tags),
-      Object.hasOwn(body, 'placeId') ? 1 : 0, Object.hasOwn(body, 'birthPlaceId') ? 1 : 0, Object.hasOwn(body, 'restPlaceId') ? 1 : 0).first();
+      RETURNING id, title, year, end_year, location, entry_type, birth_location, place_of_rest, place_id, birth_place_id, rest_place_id, category, description, tags, visited_fields
+    `).bind(event.id, event.title, event.year, event.endYear, event.location, event.entryType, event.birthLocation, event.placeOfRest, event.placeId, event.birthPlaceId, event.restPlaceId, event.category, event.description, JSON.stringify(event.tags), JSON.stringify(event.visitedFields),
+      Object.hasOwn(body, 'placeId') ? 1 : 0, Object.hasOwn(body, 'birthPlaceId') ? 1 : 0, Object.hasOwn(body, 'restPlaceId') ? 1 : 0, Object.hasOwn(body, 'visitedFields') ? 1 : 0).first();
 
       return json(normalizeEvent(saved, supportsPlaces), 200);
     } catch (error) {

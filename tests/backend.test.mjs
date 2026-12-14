@@ -31,6 +31,7 @@ function applyOptionalYear(db, sql = migration('0004_optional_place_year.sql')) 
 function setup() {
   const db = setupBeforeOptionalYear();
   applyOptionalYear(db);
+  db.exec(migration('0005_visited_locations.sql'));
   const binding = {
     prepare(sql) {
       let args = [];
@@ -251,6 +252,20 @@ test('referenced places cannot be deleted or retyped, including by legacy SQL', 
   assert.equal((await remove(env, 'old-building')).status, 409);
   await request(env, 'POST', entry('person', 'person', { birthPlaceId: '', restPlaceId: null }));
   assert.equal((await remove(env, 'old-building')).status, 200);
+  db.close();
+});
+
+test('visited flags round-trip, are filtered by type, and survive omitted updates', async () => {
+  const { db, env } = setup();
+  const body = entry('visit', 'event', { location: 'Paris', visitedFields: ['location', 'placeId', 'birthLocation', 'bogus'] });
+  let result = await request(env, 'POST', body);
+  assert.deepEqual(result.body.visitedFields, ['location', 'placeId']);
+  const { visitedFields, ...legacy } = body;
+  result = await request(env, 'POST', { ...legacy, title: 'Renamed' });
+  assert.deepEqual(result.body.visitedFields, ['location', 'placeId']);
+  result = await request(env, 'POST', { ...body, visitedFields: [] });
+  assert.deepEqual(result.body.visitedFields, []);
+  assert.deepEqual((await request(env, 'GET')).body.find(row => row.id === 'old-building').visitedFields, []);
   db.close();
 });
 

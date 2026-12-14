@@ -303,9 +303,10 @@ function render() {
     const birth = placeText(event.birthPlaceId);
     const rest = placeText(event.restPlaceId);
     const eventPlace = placeText(event.placeId);
+    const visit = key => ((event.visitedFields || []).includes(key) ? '✓ ' : '');
     const locations = type === 'person'
-      ? [birth && mapLink(birth, `Born · ${birth}`), event.birthLocation && mapLink(event.birthLocation, `Birth location · ${event.birthLocation}`), rest && mapLink(rest, `Resting place · ${rest}`), event.placeOfRest && mapLink(event.placeOfRest, `Rest location · ${event.placeOfRest}`)].filter(Boolean)
-      : [eventPlace && mapLink(eventPlace, `⌖ ${eventPlace}`), event.location && mapLink(event.location, `⌖ ${event.location}`)].filter(Boolean);
+      ? [birth && mapLink(birth, `${visit('birthPlaceId')}Born · ${birth}`), event.birthLocation && mapLink(event.birthLocation, `${visit('birthLocation')}Birth location · ${event.birthLocation}`), rest && mapLink(rest, `${visit('restPlaceId')}Resting place · ${rest}`), event.placeOfRest && mapLink(event.placeOfRest, `${visit('placeOfRest')}Rest location · ${event.placeOfRest}`)].filter(Boolean)
+      : [eventPlace && mapLink(eventPlace, `${visit('placeId')}⌖ ${eventPlace}`), event.location && mapLink(event.location, `${visit('location')}⌖ ${event.location}`)].filter(Boolean);
     const location = locations.join('');
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
@@ -792,6 +793,7 @@ function openForm(event = null) {
   document.querySelector('#category').value = event?.category || 'History';
   document.querySelector('#description').value = event?.description || '';
   document.querySelector('#tags').value = (event?.tags || []).join(', ');
+  for (const box of document.querySelectorAll('[data-visit]')) box.checked = (event?.visitedFields || []).includes(box.dataset.visit);
   populatePlaceSelectors(event);
   syncEntryTypeFields();
   elements.deleteButton.hidden = !event;
@@ -963,7 +965,8 @@ elements.form.addEventListener('submit', async event => {
     restPlaceId: type === 'person' ? document.querySelector('#restPlace').value || null : null,
     category: document.querySelector('#category').value,
     description: document.querySelector('#description').value.trim(),
-    tags
+    tags,
+    visitedFields: [...document.querySelectorAll('[data-visit]')].filter(box => box.checked && !box.closest('[hidden]')).map(box => box.dataset.visit)
   };
 
   try {

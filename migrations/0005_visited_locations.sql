@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN visited_fields TEXT NOT NULL DEFAULT '[]';
