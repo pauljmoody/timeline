@@ -278,16 +278,27 @@ function jumpToClosestYear(targetYear) {
 }
 
 function scrollToTimelineRow(target) {
-  const topbar = document.querySelector('.topbar');
-  const baseOffset = (topbar?.getBoundingClientRect().height || 0) + 14;
-  const y = window.scrollY + target.getBoundingClientRect().top - baseOffset;
-  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  if (collapseSupported && !document.body.classList.contains('scrolled')) {
+    isHeaderCollapsed = true;
+    document.body.classList.add('scrolled');
+  }
 
-  window.setTimeout(() => {
-    const liveOffset = (topbar?.getBoundingClientRect().height || 0) + 14;
-    const delta = target.getBoundingClientRect().top - liveOffset;
-    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, behavior: 'auto' });
-  }, 320);
+  requestAnimationFrame(() => {
+    const topbar = document.querySelector('.topbar');
+    const viewportPadding = window.matchMedia('(max-width: 700px)').matches ? 18 : 24;
+    const baseOffset = (topbar?.getBoundingClientRect().height || 0) + viewportPadding;
+    const y = window.scrollY + target.getBoundingClientRect().top - baseOffset;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+
+    const correctOverlap = () => {
+      const liveOffset = (topbar?.getBoundingClientRect().height || 0) + viewportPadding;
+      const delta = target.getBoundingClientRect().top - liveOffset;
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'auto' });
+    };
+
+    window.setTimeout(correctOverlap, 240);
+    window.setTimeout(correctOverlap, 520);
+  });
 }
 
 function jumpToCentury(centuryStart) {
