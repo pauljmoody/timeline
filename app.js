@@ -1,6 +1,6 @@
 let events = [];
 let activeTag = 'All';
-let timelinePassword = sessionStorage.getItem('commonplace-timeline-password') || '';
+let timelinePassword = localStorage.getItem('commonplace-timeline-password') || '';
 
 const elements = {
   timeline: document.querySelector('#timeline'), emptyState: document.querySelector('#emptyState'),
@@ -540,7 +540,7 @@ async function apiRequest(url, options = {}) {
   });
 
   if (response.status === 401) {
-    sessionStorage.removeItem('commonplace-timeline-password');
+    localStorage.removeItem('commonplace-timeline-password');
     const password = window.prompt('Password not accepted. Try again');
     if (!password) throw new Error('Unauthorized');
     timelinePassword = password;
@@ -557,7 +557,7 @@ async function apiRequest(url, options = {}) {
 }
 
 function rememberPassword() {
-  sessionStorage.setItem('commonplace-timeline-password', timelinePassword);
+  localStorage.setItem('commonplace-timeline-password', timelinePassword);
 }
 
 async function loadRemoteEvents() {
