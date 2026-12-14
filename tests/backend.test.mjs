@@ -7,12 +7,30 @@ import { onRequestDelete } from '../functions/api/events/[id].js';
 
 const migration = name => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
 
-function setup() {
+function setupBeforeOptionalYear() {
   const db = new DatabaseSync(':memory:');
   db.exec(migration('0001_create_events.sql'));
   db.exec(migration('0002_add_entry_types.sql'));
   db.exec("INSERT INTO events (id, title, year, entry_type, location, category) VALUES ('old-building', 'Old building', 1900, 'building', 'Somewhere', 'History')");
   db.exec(migration('0003_place_references.sql'));
+  return db;
+}
+
+// Match D1's per-migration transaction when using the local SQLite test adapter.
+function applyOptionalYear(db, sql = migration('0004_optional_place_year.sql')) {
+  db.exec('BEGIN');
+  try {
+    db.exec(sql);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function setup() {
+  const db = setupBeforeOptionalYear();
+  applyOptionalYear(db);
   const binding = {
     prepare(sql) {
       let args = [];
@@ -50,6 +68,96 @@ async function remove(env, id, password = 'secret') {
 }
 
 const entry = (id, entryType, fields = {}) => ({ id, entryType, title: id, year: 2000, ...fields });
+
+test('migration preserves referenced rows, timestamps, indexes and trigger definitions', () => {
+  const db = setupBeforeOptionalYear();
+  db.exec(`
+    INSERT INTO events (id, title, year, end_year, location, category, description, tags, created_at, updated_at, entry_type, place_id)
+    VALUES ('event', 'Event', 0, 5, 'Location', 'Category', 'Description', '["tag"]', '2001-02-03 04:05:06', '2002-03-04 05:06:07', 'event', 'old-building');
+    INSERT INTO events (id, title, year, category, entry_type, birth_location, place_of_rest, birth_place_id, rest_place_id)
+    VALUES ('person', 'Person', 1950, 'History', 'person', 'Birth', 'Rest', 'old-building', 'old-building');
+  `);
+  const rows = db.prepare('SELECT * FROM events ORDER BY id').all();
+  const schema = db.prepare("SELECT type, name, sql FROM sqlite_master WHERE tbl_name = 'events' AND type IN ('index', 'trigger') ORDER BY type, name").all();
+  applyOptionalYear(db);
+  assert.deepEqual(db.prepare('SELECT * FROM events ORDER BY id').all(), rows);
+  assert.deepEqual(db.prepare("SELECT type, name, sql FROM sqlite_master WHERE tbl_name = 'events' AND type IN ('index', 'trigger') ORDER BY type, name").all(), schema);
+  assert.throws(() => db.exec("DELETE FROM events WHERE id = 'old-building'"), /referenced/);
+  assert.throws(() => db.exec("UPDATE events SET id = 'new-id' WHERE id = 'old-building'"), /referenced/);
+  db.close();
+});
+
+test('a failed migration rolls back table, data, indexes and triggers', () => {
+  const db = setupBeforeOptionalYear();
+  db.exec("INSERT INTO events (id, title, year, category, place_id) VALUES ('event', 'Event', 1, 'History', 'old-building')");
+  const rows = db.prepare('SELECT * FROM events ORDER BY id').all();
+  const schema = db.prepare("SELECT type, name, sql FROM sqlite_master WHERE tbl_name = 'events' ORDER BY type, name").all();
+  const failingSql = migration('0004_optional_place_year.sql').replace('DROP TABLE events;', 'DROP TABLE events; SELECT * FROM nonexistent_table;');
+  assert.throws(() => applyOptionalYear(db, failingSql), /no such table/);
+  assert.deepEqual(db.prepare('SELECT * FROM events ORDER BY id').all(), rows);
+  assert.deepEqual(db.prepare("SELECT type, name, sql FROM sqlite_master WHERE tbl_name = 'events' ORDER BY type, name").all(), schema);
+  assert.throws(() => db.exec("DELETE FROM events WHERE id = 'old-building'"), /referenced/);
+  db.close();
+});
+
+test('optional place years round-trip on create and update without confusing zero with null', async () => {
+  const { db, env } = setup();
+  for (const [id, type, fields] of [
+    ['missing', 'place', { year: undefined }],
+    ['null', 'place', { year: null }],
+    ['empty', 'place', { year: '' }],
+    ['legacy', 'building', { year: undefined }]
+  ]) {
+    const result = await request(env, 'POST', entry(id, type, fields));
+    assert.equal(result.status, 200);
+    assert.equal(result.body.year, null);
+    assert.equal(result.body.entryType, 'place');
+  }
+  let result = await request(env, 'POST', entry('zero', 'place', { year: 0 }));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.year, 0);
+  result = await request(env, 'POST', entry('zero', 'place', { year: null }));
+  assert.equal(result.body.year, null);
+  result = await request(env, 'POST', entry('zero', 'building', { year: '0' }));
+  assert.equal(result.body.year, 0);
+  result = await request(env, 'POST', entry('event-ref', 'event', { placeId: 'missing' }));
+  assert.equal(result.body.placeId, 'missing');
+  result = await request(env, 'POST', entry('missing', 'place', { year: 1234 }));
+  assert.equal(result.body.year, 1234);
+  result = await request(env, 'POST', entry('missing', 'place', { year: undefined }));
+  assert.equal(result.body.year, null);
+  assert.equal((await request(env, 'POST', entry('missing', 'event', { year: null }))).status, 400);
+  const rows = (await request(env, 'GET')).body;
+  assert.equal(rows.find(row => row.id === 'zero').year, 0);
+  assert.equal(rows.find(row => row.id === 'missing').year, null);
+  const legacyResponse = await onRequest({ env, request: new Request('https://example.test/api/events', { headers: { 'x-timeline-password': 'secret' } }) });
+  const legacyRow = (await legacyResponse.json()).find(row => row.id === 'missing');
+  assert.equal(legacyRow.entryType, 'building');
+  assert.equal(legacyRow.year, null);
+  db.close();
+});
+
+test('missing years are rejected for people and events by the API and database', async () => {
+  const { db, env } = setup();
+  for (const type of ['person', 'event', undefined]) {
+    for (const year of [undefined, null, '']) {
+      assert.equal((await request(env, 'POST', entry(`invalid-${type}-${year}`, type, { year }))).status, 400);
+    }
+    assert.equal((await request(env, 'POST', entry(`zero-${type}`, type, { year: 0 }))).body.year, 0);
+  }
+  for (const type of ['person', 'event', 'place', 'building']) {
+    assert.equal((await request(env, 'POST', entry(`nonnumeric-${type}`, type, { year: 'not a year' }))).status, 400);
+  }
+  for (const type of ['person', 'event']) {
+    assert.throws(() => db.prepare('INSERT INTO events (id, title, year, category, entry_type) VALUES (?, ?, NULL, ?, ?)').run(`bad-${type}`, 'Bad', 'History', type), /CHECK constraint failed/);
+    assert.throws(() => db.prepare('UPDATE events SET year = NULL WHERE id = ?').run(`zero-${type}`), /CHECK constraint failed/);
+  }
+  assert.throws(() => db.exec("INSERT INTO events (id, title, category) VALUES ('default-event', 'Bad', 'History')"), /CHECK constraint failed/);
+  db.exec("INSERT INTO events (id, title, category, entry_type) VALUES ('direct-place', 'Place', 'History', 'place'), ('direct-building', 'Building', 'History', 'building')");
+  assert.throws(() => db.exec("UPDATE events SET entry_type = 'event' WHERE id = 'direct-place'"), /CHECK constraint failed/);
+  assert.equal(db.prepare("SELECT year FROM events WHERE id = 'direct-building'").get().year, null);
+  db.close();
+});
 
 test('migration and legacy buildings remain compatible with reference targets', async () => {
   const { db, env } = setup();

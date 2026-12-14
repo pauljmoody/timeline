@@ -64,7 +64,15 @@ function eraLabel(year) {
 }
 
 function sortedEvents() {
-  return [...events].sort((a, b) => Number(a.year) - Number(b.year));
+  return [...events].sort((a, b) => {
+    if (!hasYear(a)) return hasYear(b) ? 1 : a.title.localeCompare(b.title);
+    if (!hasYear(b)) return -1;
+    return Number(a.year) - Number(b.year);
+  });
+}
+
+function hasYear(event) {
+  return event.year !== null && event.year !== undefined && event.year !== '' && Number.isFinite(Number(event.year));
 }
 
 function entryTypeOf(event) {
@@ -187,6 +195,7 @@ function centuryLabelFromStart(start) {
 
 function renderCenturyFilters(visible) {
   const centuries = [...new Set(visible
+    .filter(hasYear)
     .map(event => Number(event.year))
     .filter(year => Number.isFinite(year))
     .map(year => centuryStartFromYear(year))
@@ -272,18 +281,18 @@ function render() {
   renderCenturyFilters(visible);
   renderHorizontalTimeline(visible);
   elements.eventCount.textContent = visible.length;
-  elements.eraCount.textContent = new Set(visible.map(event => eraLabel(Number(event.year)))).size;
+  elements.eraCount.textContent = new Set(visible.filter(hasYear).map(event => eraLabel(Number(event.year)))).size;
   elements.emptyState.hidden = visible.length !== 0;
 
   let previousEra = null;
   elements.timeline.innerHTML = visible.map(event => {
     const type = entryTypeOf(event);
-    const era = eraLabel(Number(event.year));
+    const era = hasYear(event) ? eraLabel(Number(event.year)) : 'Undated places';
     const heading = era !== previousEra
       ? `<div class="era-heading"><span>${escapeHtml(era)}</span></div>`
       : '';
     previousEra = era;
-    const year = Number(event.year) < 0 ? `${Math.abs(event.year)} BCE` : event.year;
+    const year = hasYear(event) ? formatTimelineYear(event.year) : 'Undated';
     const endYear = event.endYear ? (Number(event.endYear) < 0 ? `${Math.abs(event.endYear)} BCE` : event.endYear) : '';
     const rangeLabel = type === 'person'
       ? `${year} – ${endYear || 'present'}`
@@ -297,7 +306,7 @@ function render() {
     const location = locations.join('');
     const description = event.description ? `<p class="event-description">${escapeHtml(event.description)}</p>` : '';
 
-    return `${heading}<article class="event-row" data-year="${escapeHtml(event.year)}" data-event-id="${escapeHtml(event.id)}" data-entry-type="${type}">
+    return `${heading}<article class="event-row" ${hasYear(event) ? `data-year="${escapeHtml(event.year)}"` : ''} data-event-id="${escapeHtml(event.id)}" data-entry-type="${type}">
       <div class="event-year">${escapeHtml(year)}</div>
       <div class="event-card" role="button" tabindex="0" data-id="${escapeHtml(event.id)}" aria-label="Edit ${escapeHtml(event.title)}">
         <div>
@@ -333,14 +342,25 @@ function niceStep(rawStep) {
   return factor * magnitude;
 }
 
+function renderUndatedGanttRows(entries) {
+  return entries.filter(event => !hasYear(event)).map(event => `
+    <article class="horizontal-event-row" data-id="${escapeHtml(event.id)}">
+      <button class="horizontal-event-label" type="button" data-id="${escapeHtml(event.id)}" title="Edit ${escapeHtml(event.title)}">
+        <strong>${escapeHtml(event.title)}</strong><span>${entryTypeLabel(entryTypeOf(event))} · Undated</span>
+      </button>
+      <div class="horizontal-event-track"></div>
+    </article>`).join('');
+}
+
 function renderHorizontalTimeline(visible) {
   if (!visible.length) {
     elements.horizontalCanvas.innerHTML = '';
     return;
   }
 
-  const startYears = visible.map(event => Number(event.year)).filter(Number.isFinite);
-  const years = visible.flatMap(event => {
+  const dated = visible.filter(hasYear);
+  const startYears = dated.map(event => Number(event.year));
+  const years = dated.flatMap(event => {
     const year = Number(event.year);
     const endYear = event.endYear == null || event.endYear === '' ? null : Number(event.endYear);
     if (entryTypeOf(event) === 'person' && endYear === null) {
@@ -349,7 +369,9 @@ function renderHorizontalTimeline(visible) {
     return endYear !== null && Number.isFinite(endYear) ? [year, endYear] : [year];
   }).filter(Number.isFinite);
   if (!years.length) {
-    elements.horizontalCanvas.innerHTML = '';
+    elements.horizontalCanvas.style.width = '';
+    elements.horizontalCanvas.innerHTML = renderUndatedGanttRows(visible);
+    elements.zoomLabel.textContent = `${Math.round((timelineScale / BASE_TIMELINE_SCALE) * 100)}%`;
     return;
   }
 
@@ -386,7 +408,7 @@ function renderHorizontalTimeline(visible) {
     decadeTicks.push(`<div class="ruler-decade-tick" style="left:${x}px" aria-hidden="true"></div>`);
   }
 
-  const rows = visible.map(event => {
+  const rows = dated.map(event => {
     const year = Number(event.year);
     const endYear = event.endYear == null ? null : Number(event.endYear);
     const ongoingPerson = entryTypeOf(event) === 'person' && endYear === null;
@@ -416,7 +438,7 @@ function renderHorizontalTimeline(visible) {
       <div class="ruler-label">${formatTimelineYear(minYear)} — ${formatTimelineYear(maxYear)}</div>
       <div class="ruler-track" style="left:${HORIZONTAL_LABEL_WIDTH}px;width:${rulerWidth}px">${yearTicks.join('')}${decadeTicks.join('')}${centuryTicks.join('')}</div>
     </div>
-    ${rows}`;
+    ${rows}${renderUndatedGanttRows(visible)}`;
 
   elements.zoomLabel.textContent = `${Math.round((timelineScale / BASE_TIMELINE_SCALE) * 100)}%`;
 }
@@ -425,7 +447,7 @@ function jumpToClosestYear(targetYear) {
   const numericTarget = Number(targetYear);
   if (!Number.isFinite(numericTarget)) return;
 
-  const candidates = eventsForActiveTag();
+  const candidates = eventsForActiveTag().filter(hasYear);
   if (!candidates.length) return;
 
   const closest = candidates.reduce((best, event) => {
@@ -509,6 +531,7 @@ function jumpToCentury(centuryStart) {
 function jumpToGanttCentury(centuryStart) {
   const visible = visibleEvents();
   const firstInCentury = visible.find(event => {
+    if (!hasYear(event)) return false;
     const year = Number(event.year);
     return Number.isFinite(year) && year >= centuryStart && year < centuryStart + 100;
   });
@@ -519,7 +542,7 @@ function jumpToGanttCentury(centuryStart) {
     button.classList.toggle('active', Number(button.dataset.century) === activeCentury);
   });
 
-  const minYear = Math.min(...visible.map(event => Number(event.year)).filter(Number.isFinite));
+  const minYear = Math.min(...visible.filter(hasYear).map(event => Number(event.year)));
   const targetLeft = (centuryStart - minYear) * timelineScale;
   const maxScroll = Math.max(0, elements.horizontalViewport.scrollWidth - elements.horizontalViewport.clientWidth);
   const targetScroll = Math.max(0, Math.min(maxScroll, targetLeft));
@@ -605,7 +628,8 @@ function syncEntryTypeFields() {
   const type = document.querySelector('#entryType').value;
   const startLabel = document.querySelector('#startYearField span');
   const endLabel = document.querySelector('#endYearField span');
-  startLabel.textContent = type === 'person' ? 'Birth year' : type === 'place' ? 'Built / opened / established year' : 'Start year';
+  startLabel.innerHTML = type === 'person' ? 'Birth year' : type === 'place' ? 'Built / opened / established year <em>optional</em>' : 'Start year';
+  document.querySelector('#year').required = type !== 'place';
   endLabel.innerHTML = type === 'person' ? 'End year <em>optional · blank means present</em>' : 'End year <em>optional</em>';
   document.querySelector('#endYearField').hidden = type === 'place';
   document.querySelector('#locationField').hidden = type === 'person';
@@ -802,7 +826,7 @@ elements.form.addEventListener('submit', async event => {
     id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
     title: document.querySelector('#title').value.trim(),
     entryType: type,
-    year: Number(document.querySelector('#year').value),
+    year: document.querySelector('#year').value === '' ? null : Number(document.querySelector('#year').value),
     endYear: document.querySelector('#endYear').value ? Number(document.querySelector('#endYear').value) : null,
     location: document.querySelector('#location').value.trim(),
     birthLocation: document.querySelector('#birthLocation').value.trim(),

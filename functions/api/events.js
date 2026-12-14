@@ -16,7 +16,7 @@ function normalizeEvent(row, supportsPlaces = true) {
   return {
     id: row.id,
     title: row.title,
-    year: row.year,
+    year: row.year ?? null,
     endYear: row.end_year,
     location: row.location,
     entryType: ['building', 'place'].includes(row.entry_type) ? (supportsPlaces ? 'place' : 'building') : (row.entry_type || 'event'),
@@ -34,12 +34,12 @@ function normalizeEvent(row, supportsPlaces = true) {
 function validateEvent(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const title = typeof body.title === 'string' ? body.title.trim() : '';
-  const year = Number(body.year);
+  const year = body.year == null || body.year === '' ? null : Number(body.year);
   const endYear = body.endYear == null || body.endYear === '' ? null : Number(body.endYear);
   const requestedType = body.entryType == null || body.entryType === '' ? 'event' : body.entryType;
   const entryType = requestedType === 'building' ? 'place' : requestedType;
   if (!['person', 'event', 'place'].includes(entryType)) return null;
-  if (!title || body.year == null || body.year === '' || !Number.isFinite(year)) return null;
+  if (!title || (year === null ? entryType !== 'place' : !Number.isFinite(year))) return null;
   if (endYear !== null && !Number.isFinite(endYear)) return null;
   for (const [field, type] of [['placeId', 'event'], ['birthPlaceId', 'person'], ['restPlaceId', 'person']]) {
     const value = body[field];
@@ -95,7 +95,7 @@ export async function onRequest(context) {
     let body;
     try { body = await request.json(); } catch (_) { return json({ error: 'Invalid JSON' }, 400); }
     const event = validateEvent(body);
-    if (!event) return json({ error: 'A valid entry type, title, year, and place references for that entry type are required' }, 400);
+    if (!event) return json({ error: 'A valid entry type, title, year (required for people and events), and place references for that entry type are required' }, 400);
 
     try {
       const saved = await env.COMMONPLACE_DB.prepare(`
