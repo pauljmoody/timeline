@@ -451,6 +451,7 @@ function updateHeaderCollapseState() {
 function setHorizontalView(enabled) {
   horizontalViewEnabled = enabled && window.matchMedia('(min-width: 701px)').matches;
   document.body.classList.toggle('horizontal-view', horizontalViewEnabled);
+  elements.horizontalTimeline.hidden = !horizontalViewEnabled;
   elements.horizontalViewToggle.setAttribute('aria-pressed', String(horizontalViewEnabled));
   elements.horizontalViewToggle.setAttribute('aria-label', horizontalViewEnabled ? 'Show vertical timeline' : 'Show horizontal timeline');
   elements.horizontalViewToggle.title = horizontalViewEnabled ? 'Vertical timeline' : 'Horizontal timeline';
