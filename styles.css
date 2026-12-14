@@ -361,6 +361,29 @@ dialog::backdrop { background: rgba(38,40,32,.28); backdrop-filter: blur(4px); }
 .dialog-actions { padding: 16px 28px; border-top: 1px solid var(--line); }
 .action-spacer { flex: 1; }
 
+.tag-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-suggestion {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tag-suggestion:hover,
+.tag-suggestion.active {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 @media (max-width: 700px) {
   .topbar { height: 58px; padding: 0 14px; }
   .brand { gap: 7px; font-size: 16px; }

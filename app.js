@@ -9,10 +9,12 @@ const elements = {
   decadeRail: document.querySelector('#decadeRail'), decadeFilters: document.querySelector('#decadeFilters'),
   searchInput: document.querySelector('#searchInput'), dialog: document.querySelector('#eventDialog'),
   form: document.querySelector('#eventForm'), dialogTitle: document.querySelector('#dialogTitle'),
-  deleteButton: document.querySelector('#deleteEventButton')
+  deleteButton: document.querySelector('#deleteEventButton'), tagsInput: document.querySelector('#tags'),
+  tagSuggestions: document.querySelector('#tagSuggestions')
 };
 
 let activeDecade = null;
+let activeTagSuggestionIndex = -1;
 
 function eraLabel(year) {
   if (!Number.isFinite(year) || year === 0) return 'Unknown era';
@@ -98,6 +100,64 @@ function renderDecadeFilters(visible) {
   }).join('');
 }
 
+function existingTags() {
+  const map = new Map();
+  events.forEach(event => {
+    (event.tags || []).forEach(rawTag => {
+      const tag = String(rawTag || '').trim();
+      if (!tag) return;
+      const key = tag.toLowerCase();
+      if (!map.has(key)) map.set(key, tag);
+    });
+  });
+  return [...map.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function currentTagToken() {
+  const parts = elements.tagsInput.value.split(',');
+  return parts[parts.length - 1].trim();
+}
+
+function hideTagSuggestions() {
+  elements.tagSuggestions.hidden = true;
+  elements.tagSuggestions.innerHTML = '';
+  activeTagSuggestionIndex = -1;
+}
+
+function applyTagSuggestion(tag) {
+  const parts = elements.tagsInput.value.split(',').map(part => part.trim());
+  parts[parts.length - 1] = tag;
+  elements.tagsInput.value = `${parts.filter(Boolean).join(', ')}, `;
+  elements.tagsInput.focus();
+  hideTagSuggestions();
+}
+
+function renderTagSuggestions() {
+  const token = currentTagToken();
+  if (!token) {
+    hideTagSuggestions();
+    return;
+  }
+
+  const lowerToken = token.toLowerCase();
+  const suggestions = existingTags()
+    .filter(tag => tag.toLowerCase().includes(lowerToken) && tag.toLowerCase() !== lowerToken)
+    .slice(0, 6);
+
+  if (!suggestions.length) {
+    hideTagSuggestions();
+    return;
+  }
+
+  if (activeTagSuggestionIndex >= suggestions.length) activeTagSuggestionIndex = 0;
+  elements.tagSuggestions.hidden = false;
+  elements.tagSuggestions.innerHTML = suggestions.map((tag, index) => `
+    <button class="tag-suggestion ${index === activeTagSuggestionIndex ? 'active' : ''}" type="button" data-tag-suggestion="${escapeHtml(tag)}">
+      ${escapeHtml(tag)}
+    </button>
+  `).join('');
+}
+
 function render() {
   renderFilters();
   const visible = visibleEvents();
@@ -161,6 +221,7 @@ function updateHeaderCollapseState() {
 }
 
 function openForm(event = null) {
+  hideTagSuggestions();
   elements.form.reset();
   document.querySelector('#eventId').value = event?.id || '';
   document.querySelector('#title').value = event?.title || '';
@@ -218,6 +279,51 @@ elements.timeline.addEventListener('keydown', event => {
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
   openForm(events.find(item => item.id === card.dataset.id));
+});
+
+elements.tagsInput.addEventListener('input', () => {
+  activeTagSuggestionIndex = -1;
+  renderTagSuggestions();
+});
+
+elements.tagsInput.addEventListener('focus', renderTagSuggestions);
+
+elements.tagsInput.addEventListener('blur', () => {
+  setTimeout(hideTagSuggestions, 120);
+});
+
+elements.tagsInput.addEventListener('keydown', event => {
+  if (elements.tagSuggestions.hidden) return;
+  const suggestionButtons = [...elements.tagSuggestions.querySelectorAll('[data-tag-suggestion]')];
+  if (!suggestionButtons.length) return;
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    activeTagSuggestionIndex = (activeTagSuggestionIndex + 1 + suggestionButtons.length) % suggestionButtons.length;
+    renderTagSuggestions();
+    return;
+  }
+
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    activeTagSuggestionIndex = (activeTagSuggestionIndex - 1 + suggestionButtons.length) % suggestionButtons.length;
+    renderTagSuggestions();
+    return;
+  }
+
+  if (event.key === 'Enter' || event.key === 'Tab') {
+    const index = activeTagSuggestionIndex < 0 ? 0 : activeTagSuggestionIndex;
+    const selected = suggestionButtons[index]?.dataset.tagSuggestion;
+    if (!selected) return;
+    event.preventDefault();
+    applyTagSuggestion(selected);
+  }
+});
+
+elements.tagSuggestions.addEventListener('click', event => {
+  const button = event.target.closest('[data-tag-suggestion]');
+  if (!button) return;
+  applyTagSuggestion(button.dataset.tagSuggestion);
 });
 
 elements.form.addEventListener('submit', async event => {
